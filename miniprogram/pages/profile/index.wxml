@@ -1,0 +1,128 @@
+<view class="page-shell {{themeMode}} pf-page">
+  <view class="aurora-orb aurora-orb-1"></view>
+  <view class="aurora-orb aurora-orb-2"></view>
+
+  <view class="pf-wrap">
+    <!-- 顶部个人资料卡 -->
+    <view class="glass-card user-card">
+      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image wx:if="{{userInfo.avatarUrl}}" src="{{userInfo.avatarUrl}}" class="avatar-img" mode="aspectFill" />
+        <text wx:else class="avatar-fallback">岁</text>
+      </button>
+      <view class="user-meta">
+        <input type="nickname" class="glass-input nick-input" value="{{userInfo.nickname}}" placeholder="点击填入微信昵称" bindblur="onNicknameBlur" />
+        <view class="text-muted tip-txt">岁时集创作会员 · 点击头像与昵称可同步资料</view>
+      </view>
+    </view>
+
+    <!-- 四维数据仪表盘 -->
+    <view class="glass-card stats-grid">
+      <view class="stat-cell" data-t="creations" bindtap="onSwitchTab">
+        <text class="serif-title stat-num text-gold">{{creations.length}}</text>
+        <text class="stat-lbl text-muted">我的创作</text>
+      </view>
+      <view class="stat-cell" data-t="favorites" bindtap="onSwitchTab">
+        <text class="serif-title stat-num text-gold">{{favList.length}}</text>
+        <text class="stat-lbl text-muted">收藏模板</text>
+      </view>
+      <view class="stat-cell" data-t="reminders" bindtap="onSwitchTab">
+        <text class="serif-title stat-num text-gold">{{reminders.length}}</text>
+        <text class="stat-lbl text-muted">节日提醒</text>
+      </view>
+      <view class="stat-cell" bindtap="goTextDrafts">
+        <text class="serif-title stat-num text-gold">{{draftCount}}</text>
+        <text class="stat-lbl text-muted">文案本</text>
+      </view>
+    </view>
+
+    <!-- 四大个人中心模块导航 -->
+    <view class="tab-bar">
+      <view class="glass-pill tab-item {{activeTab==='creations'?'tab-on':''}}" data-t="creations" bindtap="onSwitchTab">我的创作</view>
+      <view class="glass-pill tab-item {{activeTab==='favorites'?'tab-on':''}}" data-t="favorites" bindtap="onSwitchTab">我的收藏</view>
+      <view class="glass-pill tab-item {{activeTab==='reminders'?'tab-on':''}}" data-t="reminders" bindtap="onSwitchTab">节日提醒</view>
+      <view class="glass-pill tab-item {{activeTab==='settings'?'tab-on':''}}" data-t="settings" bindtap="onSwitchTab">偏好设置</view>
+    </view>
+
+    <!-- Tab 1: 我的创作 -->
+    <view wx:if="{{activeTab === 'creations'}}" class="glass-card list-card">
+      <view class="sec-head">
+        <text class="serif-title sec-title">我寄出的星灯与火漆贺卡</text>
+        <text class="text-gold sec-link" bindtap="goStudio">+ 新建</text>
+      </view>
+      <view wx:if="{{creations.length === 0}}" class="text-muted empty-txt">还没有发布过作品，去 3D 粒子工坊做一张吧</view>
+      <view wx:for="{{creations}}" wx:key="shortId" class="row-item" data-id="{{item.shortId}}" bindtap="onOpenCard">
+        <view class="row-main">{{item.title}}</view>
+        <view class="text-muted row-sub">致：{{item.recipient}} · {{item.viewCount || 0}} 次查看</view>
+      </view>
+    </view>
+
+    <!-- Tab 2: 我的收藏（直达对应独立模态页面） -->
+    <view wx:elif="{{activeTab === 'favorites'}}" class="glass-card list-card">
+      <view class="sec-head">
+        <text class="serif-title sec-title">珍藏的佳节模板</text>
+        <text class="text-muted sec-sub">点开直达对应工坊</text>
+      </view>
+      <view wx:if="{{favList.length === 0}}" class="text-muted empty-txt">还没有收藏模板，去首页资源库点亮 ☆ 收藏吧</view>
+      <view wx:for="{{favList}}" wx:key="id" class="row-item" data-id="{{item.id}}" data-format="{{item.format}}" bindtap="onOpenFavorite">
+        <view class="row-top">
+          <text class="row-badge text-gold">{{item.formatLabel}}</text>
+          <text class="text-muted row-hol">{{item.holidayLabel}}</text>
+        </view>
+        <view class="row-main">{{item.titleZh}}</view>
+      </view>
+    </view>
+
+    <!-- Tab 3: 亲友生日与重要节日倒计时提醒 -->
+    <view wx:elif="{{activeTab === 'reminders'}}" class="glass-card list-card">
+      <view class="sec-head">
+        <text class="serif-title sec-title">亲友生日与重要节日提醒</text>
+      </view>
+      <view class="rem-form">
+        <input class="glass-input rem-in" value="{{newRemName}}" placeholder="如：妈妈生日 / 结婚纪念日" bindinput="onRemName" />
+        <picker mode="date" value="{{newRemDate}}" bindchange="onRemDate">
+          <view class="glass-pill rem-date">📅 {{newRemDate}}</view>
+        </picker>
+        <view class="glass-btn-primary rem-add" bindtap="onAddReminder">添加倒计时提醒</view>
+      </view>
+      <view wx:for="{{reminders}}" wx:key="id" class="rem-item">
+        <view>
+          <view class="row-main">{{item.name}}</view>
+          <view class="text-muted row-sub">{{item.date}}</view>
+        </view>
+        <view class="rem-right">
+          <text class="text-gold rem-days">{{item.daysLeft >= 0 ? ('还有 ' + item.daysLeft + ' 天') : '已过'}}</text>
+          <text class="text-muted rem-del" data-id="{{item.id}}" bindtap="onDelReminder">删除</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tab 4: 偏好与系统设置 -->
+    <view wx:else class="glass-card list-card">
+      <view class="serif-title sec-title">系统与视觉偏好</view>
+      <view class="set-row">
+        <view>
+          <view class="row-main">暗夜剧场视觉模式</view>
+          <view class="text-muted row-sub">关闭后切换为宣纸白昼画廊主题</view>
+        </view>
+        <switch checked="{{themeMode === 'dark'}}" color="#D9B46B" bindchange="onToggleTheme" />
+      </view>
+      <view class="set-row">
+        <view>
+          <view class="row-main">交互触感震动反馈</view>
+          <view class="text-muted row-sub">火漆融化、撕页与烟花燃放时震动</view>
+        </view>
+        <switch checked="{{hapticEnabled}}" color="#D9B46B" bindchange="onToggleHaptic" />
+      </view>
+      <view class="set-row" bindtap="onClearCache">
+        <view>
+          <view class="row-main">清理本地草稿缓存</view>
+          <view class="text-muted row-sub">释放小程序本地临时存储空间</view>
+        </view>
+        <text class="text-gold">清理 →</text>
+      </view>
+      <view class="about-box text-muted">
+        岁时集 · SeasonCraft v3.0 · 中美双文化全模态祝福工坊
+      </view>
+    </view>
+  </view>
+</view>

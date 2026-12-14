@@ -1,0 +1,40 @@
+<view class="page-shell {{themeMode}} vid-page">
+  <view class="aurora-orb aurora-orb-1"></view>
+  <view class="vid-wrap">
+    <!-- 9:16 实时动态影集预览舞台 -->
+    <view class="glass-card stage-card">
+      <canvas id="videoCanvas" type="2d" class="vid-canvas"></canvas>
+      <view class="play-bar">
+        <view class="glass-pill mini-p" bindtap="onTogglePlay">{{playing ? '⏸ 暂停预览' : '▶️ 播放短片预览'}}</view>
+        <text class="text-muted meta-t">{{meta}}</text>
+      </view>
+    </view>
+
+    <view class="glass-card form-card">
+      <view class="serif-title sec-h">{{titleZh}}</view>
+      <view class="text-muted sec-sub">{{storyboard}}</view>
+
+      <view class="lbl text-muted">1. 上传 1-6 张照片（自动等比裁切并生成平滑推拉镜头）</view>
+      <view class="photo-strip">
+        <view wx:for="{{photos}}" wx:key="*this" class="thumb-box">
+          <image src="{{item}}" mode="aspectFill" class="thumb-img" />
+        </view>
+        <view wx:if="{{photos.length < 6}}" class="thumb-add" bindtap="onAddPhotos">+ 加图</view>
+      </view>
+
+      <view class="lbl text-muted">2. 短片落版主字幕</view>
+      <input class="glass-input" value="{{subtitle}}" maxlength="24" placeholder="如：岁序更新 · 万事胜意" bindinput="onSubtitle" />
+
+      <view class="lbl text-muted">3. 剪辑节奏风格</view>
+      <view class="pill-row">
+        <view class="glass-pill chip {{rhythm==='cinematic'?'chip-on':''}}" data-v="cinematic" bindtap="onRhythm">🎞️ 胶片慢推</view>
+        <view class="glass-pill chip {{rhythm==='beat'?'chip-on':''}}" data-v="beat" bindtap="onRhythm">🥁 节日卡点</view>
+        <view class="glass-pill chip {{rhythm==='snow'?'chip-on':''}}" data-v="snow" bindtap="onRhythm">❄️ 冬夜柔光</view>
+      </view>
+
+      <view class="btn-row">
+        <view class="glass-btn-primary act-btn" bindtap="onExportFrame">保存当前高光封面帧</view>
+      </view>
+    </view>
+  </view>
+</view>

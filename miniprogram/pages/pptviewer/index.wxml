@@ -1,0 +1,42 @@
+<view class="page-shell {{themeMode}} ppt-page">
+  <view class="aurora-orb aurora-orb-1"></view>
+  <view class="ppt-wrap">
+    <view class="glass-card deck-head">
+      <text class="fmt-tag text-gold">PPTX 演示模板 · {{meta}}</text>
+      <view class="serif-title deck-title">{{titleZh}}</view>
+      <view class="text-muted deck-desc">{{descZh}}</view>
+    </view>
+
+    <!-- 16:9 逐页幻灯片可视化预览轮播 -->
+    <view class="glass-card slide-stage">
+      <view class="stage-bar">
+        <text class="text-gold">幻灯片预览</text>
+        <text class="text-muted">第 {{currentSlide + 1}} / {{slides.length}} 页</text>
+      </view>
+      <swiper class="slide-swiper" indicator-dots="{{true}}" indicator-active-color="#E8CA8C" bindchange="onSlideChange">
+        <swiper-item wx:for="{{slides}}" wx:key="index">
+          <view class="slide-mock">
+            <text class="slide-kicker text-gold">{{item.kicker}}</text>
+            <view class="serif-title slide-h">{{item.heading}}</view>
+            <view class="text-muted slide-body">{{item.body}}</view>
+          </view>
+        </swiper-item>
+      </swiper>
+    </view>
+
+    <!-- 完整目录大纲与下载操作 -->
+    <view class="glass-card deck-info">
+      <view class="serif-title sec-h">完整目录结构</view>
+      <view class="outline-txt text-muted">{{outline}}</view>
+      <view class="spec-grid">
+        <view class="spec-cell"><text class="text-muted">比例</text><text class="text-gold">16:9 宽屏</text></view>
+        <view class="spec-cell"><text class="text-muted">格式</text><text class="text-gold">.pptx 可编辑</text></view>
+        <view class="spec-cell"><text class="text-muted">字体</text><text class="text-gold">免费商用</text></view>
+      </view>
+      <view class="btn-row">
+        <view class="glass-btn-primary act-btn" bindtap="onCopyDownload">🔗 复制电脑端下载链接</view>
+        <view class="glass-pill act-btn" bindtap="onToggleFav">{{isFav ? '★ 已收藏' : '☆ 收藏模板'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

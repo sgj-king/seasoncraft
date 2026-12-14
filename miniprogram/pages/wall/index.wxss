@@ -1,0 +1,12 @@
+.wl-page { padding: 24rpx 28rpx 48rpx; display: flex; flex-direction: column; gap: 22rpx; }
+.wall-head { padding: 28rpx; text-align: center; }
+.kicker { font-size: 20rpx; letter-spacing: 3rpx; margin-bottom: 8rpx; }
+.w-title { font-size: 36rpx; margin-bottom: 20rpx; }
+.invite-btn { width: 100% !important; min-height: 84rpx; line-height: 1.35; }
+.post-box { padding: 24rpx; }
+.mb { margin-bottom: 14rpx; }
+.area { height: 110rpx; }
+.notes-list { display: flex; flex-direction: column; gap: 16rpx; }
+.note-card { padding: 22rpx; }
+.note-author { font-size: 24rpx; font-weight: 600; color: #E6C78B; }
+.note-text { font-size: 26rpx; line-height: 1.6; margin-top: 10rpx; }

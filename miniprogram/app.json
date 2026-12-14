@@ -1,0 +1,63 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/studio/index",
+    "pages/relay/index",
+    "pages/redpacket/index",
+    "pages/profile/index",
+    "pages/card/index",
+    "pages/lucky/index",
+    "pages/wall/index",
+    "pages/textstudio/index",
+    "pages/poster/index",
+    "pages/pptviewer/index",
+    "pages/videomaker/index",
+    "pages/webgl3d/index",
+    "pages/hanabi/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#07080F",
+    "navigationBarTitleText": "岁时集 · 佳节雅集",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#07080F",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#7E8398",
+    "selectedColor": "#E8CA8C",
+    "backgroundColor": "#0B0C14",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "岁时雅集"
+      },
+      {
+        "pagePath": "pages/studio/index",
+        "text": "星灯寄语"
+      },
+      {
+        "pagePath": "pages/relay/index",
+        "text": "两心同帧"
+      },
+      {
+        "pagePath": "pages/redpacket/index",
+        "text": "锦鲤封红"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "岁时记"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "usingComponents": {
+    "glass-action-button": "/components/liquid-glass/glass-action-button/index"
+  },
+  "permission": {
+    "scope.camera": {
+      "desc": "用于 3D 粒子工坊实时隔空手势识别（握拳合拢、张手散开、手势旋转与远近缩放）"
+    }
+  }
+}

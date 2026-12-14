@@ -1,0 +1,280 @@
+.card-full {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: #07080F;
+  overflow: hidden;
+}
+
+.full-cvs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 封存与火漆幕布 */
+.seal-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(7, 8, 15, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+
+.capsule-box,
+.envelope-glass {
+  width: 100%;
+  padding: 56rpx 40rpx;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.envelope-glass {
+  border-radius: 36rpx;
+  background: linear-gradient(160deg, rgba(30, 34, 56, 0.76), rgba(14, 15, 24, 0.88));
+  border: 1rpx solid rgba(232, 202, 140, 0.3);
+  box-shadow: 0 28rpx 80rpx rgba(0, 0, 0, 0.65);
+}
+
+.capsule-kicker {
+  font-size: 20rpx;
+  letter-spacing: 5rpx;
+}
+
+.capsule-to,
+.env-to {
+  font-size: 46rpx;
+  margin-top: 18rpx;
+  color: #FAF3E3;
+}
+
+.countdown-text {
+  font-family: Menlo, Monaco, monospace;
+  font-size: 46rpx;
+  color: #E8CA8C;
+  margin: 32rpx 0 16rpx;
+  letter-spacing: 3rpx;
+  text-shadow: 0 0 26rpx rgba(232, 202, 140, 0.35);
+}
+
+.capsule-hint,
+.env-sub {
+  font-size: 24rpx;
+  margin-top: 10rpx;
+}
+
+.preview-unlock-btn {
+  margin-top: 40rpx;
+  font-size: 22rpx;
+  opacity: 0.82;
+}
+
+/* 长按立体火漆印章 */
+.wax-wrap {
+  position: relative;
+  width: 196rpx;
+  height: 196rpx;
+  margin: 48rpx 0 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wax-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3rpx solid #E8CA8C;
+  box-shadow: 0 0 36rpx rgba(232, 202, 140, 0.45);
+  transition: transform 0.1s linear;
+}
+
+.wax-seal {
+  width: 152rpx;
+  height: 152rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 8rpx 16rpx rgba(255, 255, 255, 0.25), 0 14rpx 34rpx rgba(0, 0, 0, 0.6);
+}
+
+.seal-crimson { background: radial-gradient(circle at 30% 30%, #DC503C, #841C14); }
+.seal-gold { background: radial-gradient(circle at 30% 30%, #EBD094, #9A6F26); }
+.seal-pine { background: radial-gradient(circle at 30% 30%, #449E7C, #164735); }
+.seal-star { background: radial-gradient(circle at 30% 30%, #6282D4, #223166); }
+
+.wax-char {
+  font-size: 62rpx;
+  color: #FFF6E5;
+}
+
+.seal-gold .wax-char { color: #201505; }
+
+.hold-bar-track {
+  width: 300rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.hold-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #D9B46B, #FFF0C2);
+}
+
+.hold-tip {
+  font-size: 24rpx;
+  margin-top: 18rpx;
+  letter-spacing: 2rpx;
+}
+
+/* 拆封后的正文与黑胶留声机 */
+.card-center {
+  position: relative;
+  z-index: 3;
+  height: 82vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 36rpx;
+}
+
+.opened-letter {
+  width: 100%;
+  padding: 46rpx 36rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: breatheGlow 6s ease-in-out infinite;
+}
+
+.to-line {
+  font-size: 24rpx;
+  letter-spacing: 4rpx;
+}
+
+.main-title {
+  font-size: 46rpx;
+  color: #FAF3E3;
+  margin-top: 18rpx;
+  line-height: 1.35;
+}
+
+.body-msg {
+  font-size: 28rpx;
+  color: rgba(244, 239, 230, 0.9);
+  margin-top: 22rpx;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+/* 声纹黑胶留声机 */
+.vinyl-player {
+  margin-top: 34rpx;
+  width: 100%;
+  padding: 18rpx 22rpx;
+  border-radius: 999rpx;
+  background: rgba(10, 12, 22, 0.72);
+  border: 1rpx solid rgba(232, 202, 140, 0.34);
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  text-align: left;
+}
+
+.vinyl-disc {
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #181922 0, #181922 5rpx, #2F3344 6rpx, #12131A 9rpx);
+  border: 2rpx solid rgba(232, 202, 140, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vinyl-spinning { animation: spinSlow 4s linear infinite; }
+
+.vinyl-label {
+  width: 24rpx;
+  height: 24rpx;
+  border-radius: 50%;
+  background: #D9B46B;
+}
+
+.vinyl-meta {
+  flex: 1;
+}
+
+.vinyl-title {
+  font-size: 22rpx;
+  color: #F4EFE6;
+  margin-bottom: 8rpx;
+}
+
+.wave-bars {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  height: 26rpx;
+}
+
+.wbar {
+  width: 5rpx;
+  height: 24rpx;
+  border-radius: 999rpx;
+  background: #E8CA8C;
+  transform: scaleY(0.35);
+  opacity: 0.6;
+}
+
+.wave-active .wbar { animation: wavePulse 0.75s ease-in-out infinite; }
+.wave-active .b2 { animation-delay: 0.1s; }
+.wave-active .b3 { animation-delay: 0.2s; }
+.wave-active .b4 { animation-delay: 0.3s; }
+.wave-active .b5 { animation-delay: 0.15s; }
+.wave-active .b6 { animation-delay: 0.25s; }
+.wave-active .b7 { animation-delay: 0.35s; }
+.wave-active .b8 { animation-delay: 0.05s; }
+
+.vinyl-dur {
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 36rpx;
+  right: 36rpx;
+  bottom: 52rpx;
+  z-index: 4;
+  display: flex;
+  gap: 20rpx;
+}
+
+.action-btn {
+  flex: 1;
+  min-height: 80rpx;
+  text-align: center;
+  padding: 16rpx 18rpx;
+}
+.letter-photo {
+  width: 176rpx;
+  height: 176rpx;
+  border-radius: 50%;
+  border: 4rpx solid rgba(232, 202, 140, 0.78);
+  box-shadow: 0 0 36rpx rgba(232, 202, 140, 0.32);
+  margin-bottom: 22rpx;
+}

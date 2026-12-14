@@ -1,0 +1,313 @@
+page {
+  background-color: #05060C;
+  color: #F6F3EE;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  box-sizing: border-box;
+}
+
+view, text, button, input, textarea {
+  box-sizing: border-box;
+}
+
+button {
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
+  margin: 0;
+  padding: 0 28rpx;
+  font-size: 29rpx;
+  line-height: 1;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+button::after {
+  border: none;
+}
+
+/* Liquid Glass UI 全局暗夜折射剧场容器 */
+.page-shell {
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  padding-bottom: 60rpx;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.page-shell.dark {
+  background: radial-gradient(circle at 18% 8%, #181D38 0%, #090B15 48%, #04050A 100%);
+  color: #F6F3EE;
+}
+
+.page-shell.light {
+  background: radial-gradient(circle at 18% 8%, #FAF6F0 0%, #EFE9DF 55%, #E4DDD0 100%);
+  color: #1A1816;
+}
+
+.aurora-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(76px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.48;
+  animation: auroraDrift 12s ease-in-out infinite alternate;
+}
+
+.aurora-orb-1 {
+  width: 540rpx;
+  height: 540rpx;
+  top: -120rpx;
+  left: -100rpx;
+  background: radial-gradient(circle, rgba(132, 168, 255, 0.52) 0%, rgba(255, 142, 199, 0.18) 45%, rgba(0, 0, 0, 0) 72%);
+}
+
+.aurora-orb-2 {
+  width: 500rpx;
+  height: 500rpx;
+  bottom: 120rpx;
+  right: -120rpx;
+  background: radial-gradient(circle, rgba(235, 204, 142, 0.42) 0%, rgba(255, 118, 168, 0.18) 48%, rgba(0, 0, 0, 0) 76%);
+  animation-delay: -5s;
+}
+
+@keyframes auroraDrift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(38rpx, 48rpx) scale(1.14); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wavePulse {
+  0%, 100% { transform: scaleY(0.32); opacity: 0.65; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+/* Liquid Glass · GlassCard (verb: hold) — 顶部菲涅尔高光折射边 + 高饱和磨砂 */
+.glass-card {
+  border-radius: 36rpx;
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6%;
+  right: 6%;
+  height: 2rpx;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.48) 50%, rgba(255,255,255,0) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dark .glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(22, 26, 44, 0.56) 45%, rgba(12, 14, 24, 0.72) 100%);
+  border: 1rpx solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1.5rpx 2rpx rgba(255, 255, 255, 0.34),
+    inset 0 -1.5rpx 4rpx rgba(255, 255, 255, 0.06),
+    0 22rpx 58rpx rgba(0, 0, 0, 0.52);
+}
+
+.light .glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.58) 100%);
+  border: 1rpx solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 2rpx 3rpx rgba(255, 255, 255, 0.95),
+    0 16rpx 40rpx rgba(28, 26, 23, 0.09);
+}
+
+/* Liquid Glass · GlassButton / GlassBadge 胶囊 */
+.glass-pill {
+  border-radius: 999rpx;
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  padding: 12rpx 24rpx;
+  min-height: 64rpx;
+  line-height: 1.3;
+  font-size: 23rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+}
+
+.glass-pill:active {
+  transform: scale(0.95);
+}
+
+.dark .glass-pill {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(28, 32, 52, 0.52) 100%);
+  border: 1rpx solid rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1.5rpx 2rpx rgba(255, 255, 255, 0.32), 0 8rpx 20rpx rgba(0, 0, 0, 0.28);
+  color: #F4EFE6;
+}
+
+.light .glass-pill {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 1.5rpx 2rpx rgba(255, 255, 255, 0.9), 0 8rpx 20rpx rgba(28, 26, 23, 0.08);
+  color: #1D1B18;
+}
+
+/* Liquid Glass · GlassTabs 分段折射透镜槽 */
+.lg-tabs {
+  display: flex;
+  padding: 6rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  gap: 6rpx;
+}
+
+.lg-tab {
+  flex: 1;
+  min-height: 64rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23rpx;
+  color: rgba(244, 239, 230, 0.72);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lg-tab-active {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.11) 100%);
+  border: 1rpx solid rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1.5rpx 2rpx rgba(255, 255, 255, 0.55), 0 8rpx 22rpx rgba(0, 0, 0, 0.32);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* Liquid Glass · Tinted Primary & Crimson Glass Buttons */
+.glass-btn-primary {
+  background: linear-gradient(145deg, rgba(235, 198, 124, 0.44) 0%, rgba(182, 134, 62, 0.32) 100%);
+  color: #FFF9EC;
+  border: 1rpx solid rgba(255, 232, 182, 0.55);
+  border-radius: 999rpx;
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  font-size: 29rpx;
+  font-weight: 600;
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
+  line-height: 1;
+  padding: 0 28rpx;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow:
+    inset 0 2rpx 3rpx rgba(255, 255, 255, 0.52),
+    0 14rpx 34rpx rgba(217, 180, 107, 0.24);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-btn-primary:active {
+  transform: scale(0.96);
+}
+
+.glass-btn-crimson {
+  background: linear-gradient(145deg, rgba(218, 76, 60, 0.46) 0%, rgba(148, 36, 28, 0.34) 100%);
+  color: #FFFDF8;
+  border: 1rpx solid rgba(255, 196, 178, 0.48);
+  border-radius: 999rpx;
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  font-size: 29rpx;
+  font-weight: 600;
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
+  line-height: 1;
+  padding: 0 28rpx;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow:
+    inset 0 2rpx 3rpx rgba(255, 255, 255, 0.44),
+    0 14rpx 32rpx rgba(196, 62, 47, 0.28);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-btn-crimson:active {
+  transform: scale(0.96);
+}
+
+/* 固定 height + line-height，纵向 padding=0，彻底杜绝原生 input 文字截断 */
+.glass-input {
+  border-radius: 24rpx;
+  height: 84rpx;
+  min-height: 84rpx;
+  line-height: 84rpx;
+  padding: 0 26rpx;
+  font-size: 26rpx;
+  width: 100%;
+  display: block;
+}
+
+.glass-textarea {
+  border-radius: 24rpx;
+  min-height: 156rpx;
+  height: 156rpx;
+  line-height: 1.55;
+  padding: 20rpx 26rpx;
+  font-size: 26rpx;
+  width: 100%;
+  display: block;
+}
+
+.dark .glass-input,
+.dark .glass-textarea {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 2rpx 6rpx rgba(0, 0, 0, 0.32);
+  color: #F6F3EE;
+}
+
+.light .glass-input,
+.light .glass-textarea {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1rpx solid rgba(255, 255, 255, 0.96);
+  color: #1D1B18;
+}
+
+.text-gold {
+  color: #F0D498;
+}
+
+.dark .text-muted {
+  color: #A5AAC0;
+}
+
+.light .text-muted {
+  color: #656058;
+}
+
+.serif-title {
+  font-family: Georgia, "Songti SC", "STSong", serif;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}

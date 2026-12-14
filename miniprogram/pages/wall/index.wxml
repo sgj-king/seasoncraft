@@ -1,0 +1,22 @@
+<view class="page-shell {{themeMode}} wl-page">
+  <view class="glass-card wall-head">
+    <view class="text-gold kicker">GROUP BLESSING WALL</view>
+    <view class="serif-title w-title">致：{{honoree}} · {{occasion}}</view>
+    <button class="glass-pill invite-btn" open-type="share">邀请微信群友来贴便签</button>
+  </view>
+
+  <view class="glass-card post-box">
+    <input class="glass-input mb" value="{{authorName}}" placeholder="你的署名" bindinput="onAuthor" />
+    <textarea class="glass-input mb area" value="{{content}}" placeholder="写下送给 TA 的祝福便签..." bindinput="onContent" />
+    <view class="glass-btn-primary" bindtap="onPostNote">贴上祝福便签 ✨</view>
+  </view>
+
+  <view class="notes-list">
+    <view wx:for="{{notes}}" wx:key="id" class="glass-card note-card">
+      <view class="note-top">
+        <text class="note-author">{{item.sticker}} {{item.authorName}}</text>
+      </view>
+      <view class="note-text">{{item.content}}</view>
+    </view>
+  </view>
+</view>
