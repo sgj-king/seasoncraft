@@ -1,0 +1,19 @@
+.pc-box {
+  background-color: var(--paper-card, #1A1512);
+  color: var(--ink, #F3E9D8);
+  border: 1rpx solid var(--line, rgba(232, 198, 138, 0.14));
+  border-radius: 16rpx;
+  box-shadow: var(--shadow, 0 18rpx 34rpx -22rpx rgba(0, 0, 0, 0.65));
+  overflow: hidden;
+}
+
+.pc-pad {
+  padding: 28rpx;
+}
+
+.pc-night {
+  background-color: #161C27;
+  border-color: rgba(244, 239, 230, 0.14);
+  box-shadow: none;
+  color: #F4EFE6;
+}

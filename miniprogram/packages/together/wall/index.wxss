@@ -1,0 +1,35 @@
+.wl-page { display: flex; flex-direction: column; gap: 22rpx; }
+.wall-head { padding: 30rpx 28rpx; text-align: center; }
+.head-btns { display: flex; flex-direction: column; gap: 14rpx; }
+.post-box { padding: 26rpx; }
+.mt-xs { margin-top: 8rpx; }
+.mt { margin-top: 22rpx; }
+.mb { margin-bottom: 16rpx; }
+.mb-sm { margin-bottom: 12rpx; }
+.bold { font-weight: 600; }
+.fw-grid { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.fw-chip {
+  padding: 12rpx 22rpx;
+  border-radius: 8rpx;
+  background-color: var(--paper-deep);
+  border: 1rpx solid var(--line);
+  color: var(--ink);
+  font-size: 24rpx;
+}
+.fw-on {
+  background-color: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #FAF4E8;
+  font-weight: 600;
+}
+.notes-list { display: flex; flex-direction: column; gap: 16rpx; }
+.note-card { padding: 24rpx 26rpx; }
+.note-head { display: flex; justify-content: space-between; align-items: center; }
+.fw-badge {
+  font-size: 20rpx;
+  color: var(--ochre);
+  background-color: var(--paper-deep);
+  border: 1rpx solid var(--line);
+  padding: 4rpx 14rpx;
+  border-radius: 6rpx;
+}

@@ -1,0 +1,29 @@
+<view class="paper-page lucky-page {{themeClass}}">
+  <!-- 今日岁时签 -->
+  <view class="paper-card block-card">
+    <view class="row-between">
+      <text class="t-sub c-ochre">{{almanac.solarTerm}}</text>
+      <text class="t-sub c-soft">{{almanac.fullDate}} · {{almanac.lunar}}</text>
+    </view>
+    <view class="serif t-h2">{{almanac.poemZh}}</view>
+    <view class="t-sub c-soft">{{almanac.poemEn}}</view>
+    <view class="hairline"></view>
+    <view class="t-sub">宜：{{almanac.yi}}</view>
+    <view class="t-sub c-soft">忌：{{almanac.ji}}</view>
+  </view>
+
+  <!-- 摇一摇抽节日签 -->
+  <view class="paper-card fortune-card">
+    <view class="t-sub c-soft">摇一摇手机或点击下方求一签</view>
+    <view class="serif t-h1 c-ochre mt-sm">{{current.rank}}</view>
+    <view class="serif t-h2 mt-sm fortune-zh">{{current.zh}}</view>
+    <view class="t-sub c-soft mt-xs">{{current.en}}</view>
+
+    <view class="btn-row mt-lg">
+      <view class="seal-btn flex-1" bindtap="onDrawFortune">再摇一签</view>
+      <view class="ghost-btn copy-btn" bindtap="onCopyFortune">复制签文</view>
+    </view>
+    <view class="ghost-btn mt-sm full-w" bindtap="onMakeParticles">用今日氛围做 3D 粒子贺卡</view>
+  </view>
+  <privacy-sheet />
+</view>

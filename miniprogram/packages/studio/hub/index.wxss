@@ -1,0 +1,67 @@
+.hub-page { display: flex; flex-direction: column; gap: 22rpx; }
+.mt-xs { margin-top: 6rpx; }
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+}
+
+.tool-card {
+  padding: 24rpx 22rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 160rpx;
+}
+
+.lib-card {
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.chip-scroll { width: 100%; white-space: nowrap; }
+.chip-row { display: inline-flex; gap: 10rpx; }
+
+.chip {
+  padding: 8rpx 20rpx;
+  border-radius: 8rpx;
+  background-color: var(--paper-deep);
+  border: 1rpx solid var(--line);
+  font-size: 22rpx;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+
+.chip-on {
+  border-color: var(--vermilion);
+  background-color: rgba(200, 66, 52, 0.16);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.res-list { display: flex; flex-direction: column; }
+
+.res-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+  padding: 18rpx 0;
+  border-top: 1rpx solid var(--line);
+}
+
+.res-main { flex: 1; min-width: 0; }
+.res-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-desc { margin-top: 4rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.res-tag {
+  font-size: 20rpx;
+  color: var(--ochre);
+  border: 1rpx solid var(--line);
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  flex-shrink: 0;
+}

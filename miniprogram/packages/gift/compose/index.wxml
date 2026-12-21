@@ -1,0 +1,248 @@
+<view class="paper-page compose-page {{themeClass}}">
+  <!-- 顶部 4 步进度指示 -->
+  <view class="step-head">
+    <view class="step-dots">
+      <view class="dot {{step >= 1 ? 'dot-on' : ''}}"></view>
+      <view class="dot {{step >= 2 ? 'dot-on' : ''}}"></view>
+      <view class="dot {{step >= 3 ? 'dot-on' : ''}}"></view>
+      <view class="dot {{step >= 4 ? 'dot-on' : ''}}"></view>
+      <text class="t-sub c-soft step-txt">{{step === 1 ? '1 / 4  送给谁' : (step === 2 ? '2 / 4  说一句话' : (step === 3 ? '3 / 4  加点心意' : '4 / 4  看一眼'))}}</text>
+    </view>
+    <text wx:if="{{step < 4}}" class="t-sub c-ochre" bindtap="onJumpPreview">直接预览</text>
+  </view>
+
+  <!-- Step 1：送给谁 -->
+  <view wx:if="{{step === 1}}" class="step-body">
+    <view class="serif t-h1 step-title">这份心意，准备送给谁？</view>
+    <view class="paper-card block-card">
+      <view class="fld-lbl">怎么称呼对方</view>
+      <input class="field" value="{{toName}}" maxlength="16" placeholder="如：妈 / 老周 / 亲爱的" bindinput="onToName" />
+
+      <view class="fld-lbl mt">你的署名（可选）</view>
+      <input class="field" value="{{fromName}}" maxlength="16" placeholder="对方拆信时会看到你的名字" bindinput="onFromName" />
+
+      <view class="fld-lbl mt">你们的关系</view>
+      <view class="rel-grid">
+        <view
+          wx:for="{{relations}}"
+          wx:key="key"
+          class="rel-chip {{relation === item.key ? 'rel-on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSelectRelation"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="nav-row">
+      <view class="seal-btn flex-1" bindtap="onNextStep">下一步，说一句话</view>
+    </view>
+  </view>
+
+  <!-- Step 2：说一句话 + 可选语音 -->
+  <view wx:elif="{{step === 2}}" class="step-body">
+    <view class="serif t-h1 step-title">想对 {{toName || 'TA'}} 说什么？</view>
+    <view class="paper-card block-card">
+      <textarea
+        class="field-area"
+        value="{{noteText}}"
+        maxlength="120"
+        placeholder="写一句平时不太好意思开口的话…"
+        bindinput="onNoteInput"
+      />
+      <view class="note-tools">
+        <text class="t-sub c-soft">{{noteText.length}} / 120</text>
+        <view class="help-write" bindtap="onNextBlessing">帮我写一句</view>
+      </view>
+    </view>
+
+    <view class="paper-card block-card">
+      <view class="row-between">
+        <view class="row-left">
+          <sc-icon name="mic" color="ochre" size="{{30}}" />
+          <text class="t-body">顺便录一句声音（可选，15 秒内）</text>
+        </view>
+        <text wx:if="{{voiceSec > 0}}" class="t-sub c-ochre">{{voiceSec}} 秒</text>
+      </view>
+
+      <view class="voice-row">
+        <view
+          class="ghost-btn voice-hold {{isRecording ? 'voice-rec' : ''}}"
+          bindtouchstart="onStartRecord"
+          bindtouchend="onStopRecord"
+        >{{isRecording ? '正在录音，松开结束' : (voiceLocalPath ? '按住重新录制' : '按住说话')}}</view>
+        <view wx:if="{{voiceLocalPath}}" class="ghost-btn voice-mini" bindtap="onTogglePlayVoice">
+          {{isPlayingVoice ? '暂停' : '试听'}}
+        </view>
+        <view wx:if="{{voiceLocalPath}}" class="ghost-btn voice-mini" bindtap="onClearVoice">删</view>
+      </view>
+      <view wx:if="{{isUploadingVoice}}" class="t-sub c-soft mt-sm">语音上传中…</view>
+    </view>
+
+    <view class="paper-card block-card">
+      <view class="row-between">
+        <view class="row-left">
+          <sc-icon name="image" color="ochre" size="{{30}}" />
+          <text class="t-body">顺便附一张照片（可选）</text>
+        </view>
+        <text wx:if="{{photoLocalPath}}" class="t-sub c-red" bindtap="onClearPhoto">移除</text>
+      </view>
+      <view wx:if="{{photoLocalPath}}" class="gift-photo-wrap">
+        <image class="gift-photo-thumb" src="{{photoLocalPath}}" mode="aspectFill" />
+        <text class="t-sub c-soft">{{isUploadingPhoto ? '照片上传审核中…' : '已附在信纸里，对方拆封可见'}}</text>
+      </view>
+      <view wx:else class="ghost-btn mt-sm" bindtap="onChoosePhoto">选一张照片放进信里</view>
+    </view>
+
+    <view class="nav-row">
+      <view class="ghost-btn back-btn" bindtap="onPrevStep">上一步</view>
+      <view class="seal-btn flex-1" bindtap="onNextStep">下一步，加点心意</view>
+    </view>
+  </view>
+
+  <!-- Step 3：加点心意 -->
+  <view wx:elif="{{step === 3}}" class="step-body">
+    <view class="serif t-h1 step-title">挑点节日氛围放进去</view>
+
+    <!-- 附烟花 -->
+    <view class="paper-card block-card">
+      <view class="row-between">
+        <view class="row-left">
+          <sc-icon name="firework" color="vermilion" size="{{32}}" />
+          <text class="t-body bold">附一场江畔烟花</text>
+        </view>
+        <switch checked="{{hanabiEnabled}}" color="#B83A2E" bindchange="onToggleHanabi" />
+      </view>
+
+      <block wx:if="{{hanabiEnabled}}">
+        <view class="preset-grid">
+          <view
+            wx:for="{{presets}}"
+            wx:key="key"
+            class="preset-item {{presetKey === item.key ? 'preset-on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelectPreset"
+          >
+            <view class="preset-top">
+              <text class="t-body bold">{{item.name}}</text>
+              <text wx:if="{{item.isLimited}}" class="limit-tag">限定</text>
+            </view>
+            <view class="t-sub c-soft preset-sub">{{item.sub}}</view>
+          </view>
+        </view>
+
+        <view class="seg mt">
+          <view
+            wx:for="{{backdrops}}"
+            wx:key="key"
+            class="seg-item {{backdropKey === item.key ? 'seg-active' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelectBackdrop"
+          >{{item.name}}</view>
+        </view>
+
+        <!-- 激励视频卡点 1：最后一发写 TA 的名字 -->
+        <view class="perk-box mt">
+          <block wx:if="{{!finaleNameUnlocked}}">
+            <view class="row-between">
+              <view>
+                <view class="t-body bold">把最后一发换成 TA 的名字</view>
+                <view class="t-sub c-soft">最多 4 个汉字，在夜空最后绽放</view>
+              </view>
+              <view class="perk-btn" bindtap="onUnlockFinaleName">去解锁</view>
+            </view>
+            <view wx:if="{{canVirtualPay}}" class="t-sub c-ochre mt-sm" bindtap="onBuyPackAndroid">或解锁全套限定礼盒（¥6.6）</view>
+          </block>
+          <block wx:else>
+            <view class="fld-lbl">最后一发烟花文字（1–4 个汉字）</view>
+            <input class="field" value="{{finaleText}}" maxlength="4" placeholder="如：妈妈平安 / 林溪" bindinput="onFinaleTextInput" />
+          </block>
+        </view>
+      </block>
+    </view>
+
+    <!-- 附心愿签 -->
+    <view class="paper-card block-card">
+      <view class="row-between">
+        <view class="row-left">
+          <sc-icon name="stamp" color="ochre" size="{{30}}" />
+          <text class="t-body bold">附一张心愿签</text>
+        </view>
+        <switch checked="{{signEnabled}}" color="#B83A2E" bindchange="onToggleSign" />
+      </view>
+      <view wx:if="{{signEnabled}}" class="sign-preview mt-sm">
+        <view class="row-between">
+          <text class="serif t-h2 c-red">{{currentSign.title}}</text>
+          <text class="t-sub c-ochre" bindtap="onShuffleSign">换一张</text>
+        </view>
+        <view class="t-sub c-soft mt-xs">{{currentSign.text}}</view>
+      </view>
+    </view>
+
+    <!-- 定时拆封 -->
+    <view class="paper-card block-card">
+      <view class="row-between">
+        <view class="row-left">
+          <sc-icon name="clock" color="ochre" size="{{30}}" />
+          <text class="t-body bold">定个时间再拆封</text>
+        </view>
+        <switch checked="{{capsuleEnabled}}" color="#B83A2E" bindchange="onToggleCapsule" />
+      </view>
+      <view wx:if="{{capsuleEnabled}}" class="capsule-row mt-sm">
+        <picker mode="date" value="{{unlockDate}}" bindchange="onPickDate">
+          <view class="picker-box">{{unlockDate}}</view>
+        </picker>
+        <picker mode="time" value="{{unlockTime}}" bindchange="onPickTime">
+          <view class="picker-box">{{unlockTime}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="nav-row">
+      <view class="ghost-btn back-btn" bindtap="onPrevStep">上一步</view>
+      <view class="seal-btn flex-1" bindtap="onNextStep">下一步，看一眼</view>
+    </view>
+  </view>
+
+  <!-- Step 4：封口确认 -->
+  <view wx:else class="step-body">
+    <view class="serif t-h1 step-title">对方拆开前，会看到这封信</view>
+
+    <view class="paper-card envelope-preview">
+      <view class="env-top">
+        <text class="t-sub c-soft">给 {{toName || '老朋友'}}</text>
+        <text class="t-sub c-soft">{{fromName ? ('来自 ' + fromName) : ''}}</text>
+      </view>
+      <view class="hairline"></view>
+      <view class="serif t-h2 env-msg">“{{noteText}}”</view>
+
+      <view class="env-tags">
+        <text wx:if="{{hanabiEnabled}}" class="env-tag">烟花：{{presetName}} · {{backdropName}}</text>
+        <text wx:if="{{hanabiEnabled && finaleNameUnlocked && finaleText}}" class="env-tag">尾发字：{{finaleText}}</text>
+        <text wx:if="{{voiceUrl}}" class="env-tag">语音：{{voiceSec}} 秒</text>
+        <text wx:if="{{photoUrl}}" class="env-tag">附照片 1 张</text>
+        <text wx:if="{{signEnabled}}" class="env-tag">心愿签：{{currentSign.title}}</text>
+        <text wx:if="{{capsuleEnabled}}" class="env-tag">定时：{{unlockDate}} {{unlockTime}}</text>
+      </view>
+
+      <view class="wax-mark">
+        <text class="serif wax-char">启</text>
+      </view>
+    </view>
+
+    <view class="publish-stack">
+      <seal-button
+        label="封好，发给 TA"
+        loadingLabel="正在封口…"
+        doneLabel="已封好"
+        status="{{publishStatus}}"
+        tint="vermilion"
+        bind:action="onPublishGift"
+      />
+      <button wx:if="{{giftId}}" class="seal-btn" open-type="share">发给微信好友</button>
+      <view wx:if="{{giftId}}" class="ghost-btn" bindtap="onPreviewOpen">亲自拆开看看</view>
+      <view class="ghost-btn" bindtap="onPrevStep">返回修改</view>
+    </view>
+  </view>
+
+  <privacy-sheet />
+</view>

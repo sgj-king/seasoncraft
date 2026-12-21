@@ -1,0 +1,25 @@
+<view class="paper-page ppt-page {{themeClass}}">
+  <view class="paper-card block-card">
+    <view class="row-between">
+      <view class="serif t-h2">{{titleZh}}</view>
+      <text class="t-sub c-ochre">{{currentSlide + 1}} / {{slides.length}}</text>
+    </view>
+    <view class="t-sub c-soft">{{meta}} · 左右滑动预览每页结构</view>
+
+    <swiper class="slide-swiper" current="{{currentSlide}}" bindchange="onSlideChange">
+      <swiper-item wx:for="{{slides}}" wx:key="kicker">
+        <view class="slide-frame">
+          <text class="slide-kicker">{{item.kicker}}</text>
+          <text class="serif t-h1 slide-head">{{item.heading}}</text>
+          <text class="t-sub c-soft slide-body">{{item.body}}</text>
+        </view>
+      </swiper-item>
+    </swiper>
+
+    <view class="btn-row">
+      <view class="seal-btn flex-1" bindtap="onCopyOutline">复制大纲结构</view>
+      <view class="ghost-btn fav-btn" bindtap="onToggleFav">{{isFav ? '已收藏' : '收藏'}}</view>
+    </view>
+  </view>
+  <privacy-sheet />
+</view>

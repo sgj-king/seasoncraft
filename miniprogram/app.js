@@ -1,29 +1,69 @@
 const { wxLogin } = require('./utils/api');
+const { getApiBase } = require('./utils/config');
+const { initPrivacyListener } = require('./utils/privacy');
+const { loadSerifFont } = require('./utils/font');
+const { syncFestivalsFromRemote } = require('./utils/festivals');
 
 App({
   globalData: {
-    apiBase: 'http://127.0.0.1:3000', // 上线前替换为已备案 HTTPS 域名
-    themeMode: 'dark',                // 'dark' | 'light'
-    lang: 'zh',                       // 'zh' | 'en'
+    apiBase: getApiBase(),
+    themeMode: 'dark', // 默认暗夜灯火模式（'dark' | 'light'）
     token: '',
     userInfo: {
       nickname: '岁时旅人',
       avatarUrl: ''
     },
-    favorites: ['res-html-1', 'res-img-1']
+    pendingCoverDraft: null
   },
 
   onLaunch() {
-    const savedMode = wx.getStorageSync('sc_theme_mode');
-    if (savedMode) this.globalData.themeMode = savedMode;
+    initPrivacyListener();
+    loadSerifFont();
+
+    const savedTheme = wx.getStorageSync('sc_theme_mode');
+    this.globalData.themeMode = savedTheme === 'light' ? 'light' : 'dark';
+    this.applySystemBars(this.globalData.themeMode);
+
+    const savedToken = wx.getStorageSync('sc_token');
+    if (savedToken) this.globalData.token = savedToken;
 
     const savedUser = wx.getStorageSync('sc_user_info');
     if (savedUser) this.globalData.userInfo = savedUser;
 
-    const savedFavs = wx.getStorageSync('sc_favorites');
-    if (Array.isArray(savedFavs)) this.globalData.favorites = savedFavs;
-
     this.silentLogin();
+    syncFestivalsFromRemote();
+  },
+
+  getThemeClass() {
+    return this.globalData.themeMode === 'light' ? 'theme-light' : 'theme-dark';
+  },
+
+  applySystemBars(mode) {
+    const isLight = mode === 'light';
+    if (wx.setNavigationBarColor) {
+      wx.setNavigationBarColor({
+        frontColor: isLight ? '#000000' : '#ffffff',
+        backgroundColor: isLight ? '#F3EDE2' : '#110E0C',
+        fail: () => {}
+      });
+    }
+    if (wx.setTabBarStyle) {
+      wx.setTabBarStyle({
+        color: isLight ? '#6E655A' : '#9C8E7D',
+        selectedColor: isLight ? '#B83A2E' : '#E0B873',
+        backgroundColor: isLight ? '#FAF6EE' : '#15110E',
+        borderStyle: 'black',
+        fail: () => {}
+      });
+    }
+  },
+
+  setThemeMode(mode) {
+    const next = mode === 'light' ? 'light' : 'dark';
+    this.globalData.themeMode = next;
+    wx.setStorageSync('sc_theme_mode', next);
+    this.applySystemBars(next);
+    return next;
   },
 
   silentLogin() {
@@ -44,21 +84,8 @@ App({
               wx.setStorageSync('sc_user_info', this.globalData.userInfo);
             }
           })
-          .catch(() => {
-            // 后端未启动时自动降级为本地演示模式
-          });
+          .catch(() => {});
       }
     });
-  },
-
-  toggleThemeMode() {
-    const next = this.globalData.themeMode === 'dark' ? 'light' : 'dark';
-    this.globalData.themeMode = next;
-    wx.setStorageSync('sc_theme_mode', next);
-    wx.setNavigationBarColor({
-      frontColor: next === 'dark' ? '#ffffff' : '#000000',
-      backgroundColor: next === 'dark' ? '#0E0D12' : '#F8F4EC'
-    });
-    return next;
   }
 });

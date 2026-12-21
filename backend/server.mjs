@@ -3,47 +3,68 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createWxSecurity, verifyWxSignature } from './lib/wxsec.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT || 3000);
-const WX_APPID = process.env.WX_APPID || '';
-const WX_SECRET = process.env.WX_SECRET || '';
-const JWT_SECRET = process.env.JWT_SECRET || 'seasoncraft-dev-jwt-secret-change-in-prod';
+const DEFAULT_JWT_SECRET = 'seasoncraft-dev-jwt-secret-change-in-prod';
+const VALID_EFFECTS = ['tree', 'cake', 'nianshou', 'moon', 'fireworks', 'snow', 'lantern', 'champagne'];
+const VALID_THEMES = ['gold', 'vermilion', 'pine', 'aurora', 'ice', 'pink'];
+const VALID_SEALS = ['crimson', 'gold', 'pine', 'star'];
+const VALID_SCENES = ['cny', 'birthday', 'valentine', 'midautumn', 'newyear', 'daily'];
+const VALID_RELATIONS = ['parent', 'elder', 'partner', 'friend', 'colleague', 'child'];
+const VALID_BACKDROPS = ['city_river', 'harbor_bridge'];
 
-const DATA_DIR = path.join(__dirname, 'data');
-const AUDIO_DIR = path.join(DATA_DIR, 'uploads', 'audio');
-const IMAGE_DIR = path.join(DATA_DIR, 'uploads', 'images');
-const DB_PATH = path.join(DATA_DIR, 'store.json');
-
-fs.mkdirSync(AUDIO_DIR, { recursive: true });
-fs.mkdirSync(IMAGE_DIR, { recursive: true });
-
-function loadStore() {
-  if (fs.existsSync(DB_PATH)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
-      if (!parsed.relays) parsed.relays = {};
-      return parsed;
-    } catch {}
-  }
+function defaultStore() {
   return {
     users: {},
+    mediaAudits: {},
+    traceMap: {},
+    reminders: [],
+    gifts: {
+      demo_cny: {
+        id: 'demo_cny',
+        fromUserId: null,
+        receiverUserIds: [],
+        scene: 'cny',
+        from: { name: '岁时集' },
+        to: { name: '老朋友', relation: 'friend' },
+        note: { text: '今年顺顺利利，常联系，有空一起吃顿热乎饭。', voiceUrl: '', voiceSec: 0 },
+        hanabi: {
+          enabled: true,
+          backdrop: 'city_river',
+          presetKey: 'cny_zero',
+          seq: 's:double_core:crimson|s:willow:gold|t:txt_fest_1:crimson',
+          finaleText: '新年快乐'
+        },
+        cover: { enabled: false, templateKey: '', imageUrl: '' },
+        sign: { enabled: true, id: 'wish_1', title: '万事胜意', text: '今年想要的，都会慢慢来。' },
+        unlockAt: '',
+        replyOf: '',
+        unlockedPerks: [],
+        textAuditStatus: 'pass',
+        auditStatus: 'pass',
+        viewCount: 1,
+        createdAt: new Date().toISOString()
+      }
+    },
     creations: {
       demo: {
         shortId: 'demo',
         userId: null,
         recipient: '亲爱的朋友',
-        title: '岁岁安澜 · 星河常明',
-        message: '愿这一岁的每一程都自带光芒，所有期待都如期而至。',
+        title: '岁岁平安 · 顺遂无忧',
+        message: '愿这一年平平安安，常有开心事。',
         effect: 'fireworks',
         theme: 'gold',
         sealStyle: 'crimson',
         sealChar: '启',
         unlockAt: '',
+        photoUrl: '',
         voiceUrl: '',
         voiceDuration: 0,
+        textAuditStatus: 'pass',
         auditStatus: 'pass',
         viewCount: 1,
         createdAt: new Date().toISOString()
@@ -55,12 +76,15 @@ function loadStore() {
         serialNo: 'NO. 2026-7A9C',
         cardStyle: 'polaroid',
         status: 'waiting',
+        readOnly: true,
         leftAuthor: '林溪',
-        leftMessage: '先画半颗星星送给你，右半边留给你补全今年的心愿 ✨',
+        leftMessage: '先画好了左半边，右半边留给你来补全',
         leftImageData: '',
         rightAuthor: '',
         rightMessage: '',
         rightImageData: '',
+        textAuditStatus: 'pass',
+        auditStatus: 'pass',
         completedAt: '',
         createdAt: new Date().toISOString()
       }
@@ -68,423 +92,1155 @@ function loadStore() {
     walls: {
       demo2026: {
         id: 'demo2026',
+        readOnly: true,
         honoree: '林溪',
-        occasion: '生日快乐 · 岁岁安澜',
+        occasion: '生日快乐',
         theme: 'gold',
         createdAt: new Date().toISOString(),
         notes: [
-          { id: 1, authorName: '阿哲', content: '祝你这一岁自由热烈，所有愿望都落袋为安！', sticker: '🎂', createdAt: new Date().toISOString() },
-          { id: 2, authorName: 'Mia', content: 'Happy Birthday! May your year shine like fireworks.', sticker: '✨', createdAt: new Date().toISOString() }
+          { id: 1, authorName: '阿哲', content: '祝你新的一岁自由开心，想做的事都能做成！', sticker: '🎂', createdAt: new Date().toISOString() },
+          { id: 2, authorName: '小周', content: '生日快乐，有空常约饭！', sticker: '🎉', createdAt: new Date().toISOString() }
         ]
       }
     }
   };
 }
 
-function saveStore(store) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(store, null, 2), 'utf-8');
+function isSafeMediaUrl(url, isProd) {
+  if (!url) return true;
+  const s = String(url).trim();
+  if (s.length > 600) return false;
+  if (/^(wxfile:|data:|javascript:|file:|blob:)/i.test(s)) return false;
+  if (/^https?:\/\/tmp\//i.test(s)) return false;
+  if (s.startsWith('/uploads/images/') || s.startsWith('/uploads/audio/')) return true;
+  if (s.startsWith('https://')) return true;
+  if (!isProd && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/uploads\//i.test(s)) return true;
+  return false;
 }
 
-const store = loadStore();
-
-function signToken(payload) {
-  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
-  const body = Buffer.from(JSON.stringify({ ...payload, iat: Date.now() })).toString('base64url');
-  const sig = crypto.createHmac('sha256', JWT_SECRET).update(`${header}.${body}`).digest('base64url');
-  return `${header}.${body}.${sig}`;
+function extractUploadRelativePath(url) {
+  if (!url) return '';
+  const m = String(url).match(/(\/uploads\/(?:images|audio)\/[a-zA-Z0-9._-]+)$/);
+  return m ? m[1] : '';
 }
 
-function verifyToken(authHeader) {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const parts = authHeader.slice(7).split('.');
-  if (parts.length !== 3) return null;
-  const expected = crypto.createHmac('sha256', JWT_SECRET).update(`${parts[0]}.${parts[1]}`).digest('base64url');
-  if (parts[2] !== expected) return null;
-  try {
-    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8'));
-  } catch {
-    return null;
-  }
+function detectImageType(buf) {
+  if (!buf || buf.length < 16) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP') return 'webp';
+  return null;
 }
 
-function basicContentAudit(text) {
-  const blocked = ['赌博', '色情', '代孕', '办假证'];
-  const s = String(text || '');
-  return !blocked.some((w) => s.includes(w));
+function publicUser(user) {
+  if (!user) return null;
+  const { openid: _hidden, ...safe } = user;
+  return safe;
 }
 
-function sendJson(res, status, data) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*'
+function publicReminder(rem) {
+  if (!rem) return null;
+  const { openid: _hidden, ...safe } = rem;
+  return safe;
+}
+
+function pipeStaticFile(res, fullPath, headers) {
+  const stream = fs.createReadStream(fullPath);
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: 'File not found' }));
+    } else {
+      res.destroy();
+    }
   });
-  res.end(JSON.stringify(data));
+  stream.once('open', () => {
+    res.writeHead(200, { 'X-Content-Type-Options': 'nosniff', ...headers });
+    stream.pipe(res);
+  });
 }
 
-function readBody(req, maxBytes = 6 * 1024 * 1024) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let len = 0;
-    req.on('data', (c) => {
-      len += c.length;
-      if (len > maxBytes) {
-        reject(new Error('Body too large'));
-        req.destroy();
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on('end', () => {
+export function createAppServer(options = {}) {
+  const isProd = options.isProd ?? (process.env.NODE_ENV === 'production');
+  const wxAppId = options.wxAppId ?? (process.env.WX_APPID || '');
+  const wxSecret = options.wxSecret ?? (process.env.WX_SECRET || '');
+  const jwtSecret = options.jwtSecret ?? (process.env.JWT_SECRET || DEFAULT_JWT_SECRET);
+  const wxCallbackToken = options.wxCallbackToken ?? (process.env.WX_CALLBACK_TOKEN || '');
+  const allowedOrigin = options.allowedOrigin ?? (process.env.ALLOWED_ORIGIN || (isProd ? '' : '*'));
+  const dataDir = options.dataDir ?? path.join(__dirname, 'data');
+  const audioDir = path.join(dataDir, 'uploads', 'audio');
+  const imageDir = path.join(dataDir, 'uploads', 'images');
+  const dbPath = path.join(dataDir, 'store.json');
+  const writeRateLimit = options.writeRateLimit ?? 30;
+  const readRateLimit = options.readRateLimit ?? 120;
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+
+  if (isProd && (!jwtSecret || jwtSecret === DEFAULT_JWT_SECRET)) {
+    throw new Error('Refusing to start in production without a custom JWT_SECRET');
+  }
+
+  const publicBaseUrl = options.publicBaseUrl ?? (process.env.PUBLIC_BASE_URL || '');
+  const wxSec = options.wxSec ?? createWxSecurity({
+    appId: wxAppId,
+    appSecret: wxSecret,
+    publicBaseUrl,
+    isProd,
+    fetchImpl
+  });
+
+  fs.mkdirSync(audioDir, { recursive: true });
+  fs.mkdirSync(imageDir, { recursive: true });
+
+  function loadStore() {
+    if (fs.existsSync(dbPath)) {
       try {
-        const raw = Buffer.concat(chunks).toString('utf-8');
-        resolve(raw ? JSON.parse(raw) : {});
-      } catch {
-        reject(new Error('Invalid JSON'));
-      }
-    });
-    req.on('error', reject);
-  });
-}
-
-const VALID_EFFECTS = ['tree', 'cake', 'nianshou', 'moon', 'fireworks', 'snow', 'lantern', 'champagne'];
-const VALID_THEMES = ['gold', 'vermilion', 'pine', 'aurora'];
-const VALID_SEALS = ['crimson', 'gold', 'pine', 'star'];
-
-const server = http.createServer(async (req, res) => {
-  const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(urlObj.pathname);
-  const auth = verifyToken(req.headers.authorization || '');
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type,Authorization'
-    });
-    return res.end();
-  }
-
-  // Serve Three.js + MediaPipe Hands 3D Particle Theater for MiniProgram web-view
-  if (req.method === 'GET' && (pathname === '/3d' || pathname === '/3d.html')) {
-    const htmlPath = path.join(__dirname, 'public', '3d.html');
-    if (fs.existsSync(htmlPath)) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return fs.createReadStream(htmlPath).pipe(res);
+        const parsed = JSON.parse(fs.readFileSync(dbPath, 'utf-8'));
+        const base = defaultStore();
+        return {
+          ...base,
+          ...parsed,
+          users: parsed.users || {},
+          mediaAudits: parsed.mediaAudits || {},
+          traceMap: parsed.traceMap || {},
+          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+          gifts: parsed.gifts || base.gifts,
+          creations: parsed.creations || base.creations,
+          relays: parsed.relays || base.relays,
+          walls: parsed.walls || base.walls
+        };
+      } catch {}
     }
+    return defaultStore();
   }
 
-  // Serve curated AI full-bleed Red Packet & Pet Portrait cover artworks
-  if (req.method === 'GET' && pathname.startsWith('/covers/')) {
-    const filename = path.basename(pathname);
-    const full = path.join(__dirname, 'public', 'covers', filename);
-    if (!fs.existsSync(full)) return sendJson(res, 404, { error: 'Cover image not found' });
-    const ext = path.extname(filename).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : 'image/jpeg';
-    res.writeHead(200, {
-      'Content-Type': mime,
-      'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'public, max-age=604800'
-    });
-    return fs.createReadStream(full).pipe(res);
-  }
+  const store = loadStore();
+  let saveTimer = null;
+  let saving = false;
+  let saveQueued = false;
 
-  // Static uploaded audio & image files
-  if (req.method === 'GET' && pathname.startsWith('/uploads/audio/')) {
-    const filename = path.basename(pathname);
-    const full = path.join(AUDIO_DIR, filename);
-    if (!fs.existsSync(full)) return sendJson(res, 404, { error: 'Audio not found' });
-    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400' });
-    return fs.createReadStream(full).pipe(res);
-  }
-
-  if (req.method === 'GET' && pathname.startsWith('/uploads/images/')) {
-    const filename = path.basename(pathname);
-    const full = path.join(IMAGE_DIR, filename);
-    if (!fs.existsSync(full)) return sendJson(res, 404, { error: 'Image not found' });
-    const ext = path.extname(filename).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : 'image/jpeg';
-    res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
-    return fs.createReadStream(full).pipe(res);
-  }
-
-  if (req.method === 'GET' && pathname === '/api/health') {
-    return sendJson(res, 200, {
-      status: 'ok',
-      version: '2.0.0',
-      users: Object.keys(store.users).length,
-      creations: Object.keys(store.creations).length,
-      relays: Object.keys(store.relays).length,
-      walls: Object.keys(store.walls).length
-    });
-  }
-
-  // POST /api/uploads/image (Base64 image upload for 用户自定义图片/海报素材)
-  if (req.method === 'POST' && pathname === '/api/uploads/image') {
+  async function persistStoreNow() {
+    if (saving) {
+      saveQueued = true;
+      return;
+    }
+    saving = true;
     try {
-      const body = await readBody(req, 6 * 1024 * 1024);
-      if (!body.base64) return sendJson(res, 400, { error: 'Missing base64 image payload' });
-      const clean = String(body.base64).replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '');
-      const buf = Buffer.from(clean, 'base64');
-      if (buf.length < 16) return sendJson(res, 400, { error: 'Image file is empty' });
-      const ext = body.ext === 'png' ? 'png' : 'jpg';
-      const filename = `img_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
-      fs.writeFileSync(path.join(IMAGE_DIR, filename), buf);
-      return sendJson(res, 201, {
-        imageUrl: `/uploads/images/${filename}`,
-        size: buf.length
-      });
+      const tmpPath = `${dbPath}.tmp`;
+      const payload = JSON.stringify(store, null, 2);
+      await fs.promises.writeFile(tmpPath, payload, 'utf-8');
+      await fs.promises.rename(tmpPath, dbPath);
     } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // POST /api/uploads/audio (Base64 audio upload for 声纹留声明信片)
-  if (req.method === 'POST' && pathname === '/api/uploads/audio') {
-    try {
-      const body = await readBody(req, 5 * 1024 * 1024);
-      if (!body.base64) return sendJson(res, 400, { error: 'Missing base64 audio payload' });
-      const clean = String(body.base64).replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, '');
-      const buf = Buffer.from(clean, 'base64');
-      if (buf.length < 16) return sendJson(res, 400, { error: 'Audio file is empty' });
-      const ext = body.ext === 'aac' ? 'aac' : 'mp3';
-      const filename = `voice_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
-      fs.writeFileSync(path.join(AUDIO_DIR, filename), buf);
-      return sendJson(res, 201, {
-        voiceUrl: `/uploads/audio/${filename}`,
-        size: buf.length
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // POST /api/auth/wx-login
-  if (req.method === 'POST' && pathname === '/api/auth/wx-login') {
-    try {
-      const { code } = await readBody(req);
-      if (!code) return sendJson(res, 400, { error: 'Missing wx.login code' });
-
-      let openid = `dev_openid_${crypto.createHash('sha1').update(String(code)).digest('hex').slice(0, 12)}`;
-      if (WX_APPID && WX_SECRET) {
-        const wxRes = await fetch(
-          `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(WX_APPID)}&secret=${encodeURIComponent(WX_SECRET)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`
-        );
-        const wxJson = await wxRes.json();
-        if (wxJson.openid) openid = wxJson.openid;
+      console.error('Failed to persist store:', err.message);
+    } finally {
+      saving = false;
+      if (saveQueued) {
+        saveQueued = false;
+        persistStoreNow();
       }
+    }
+  }
 
-      if (!store.users[openid]) {
-        store.users[openid] = {
-          id: crypto.randomUUID(),
-          openid,
-          nickname: '岁时旅人',
-          avatarUrl: '',
+  function scheduleSave(delayMs = 200) {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      persistStoreNow();
+    }, delayMs);
+    if (typeof saveTimer.unref === 'function') saveTimer.unref();
+  }
+
+  function flushStoreSync() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    try {
+      const tmpPath = `${dbPath}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
+      fs.renameSync(tmpPath, dbPath);
+    } catch {}
+  }
+
+  // shortcut: in-memory sliding-window rate limiter, upgrade to Redis when scaling horizontally
+  const rateBuckets = new Map();
+  function checkRateLimit(key, limit, windowMs = 60_000) {
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+    if (!bucket || now > bucket.resetAt) {
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return true;
+    }
+    bucket.count += 1;
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets.entries()) {
+        if (now > v.resetAt) rateBuckets.delete(k);
+      }
+    }
+    return bucket.count <= limit;
+  }
+
+  function signToken(payload, ttlMs = 30 * 86400_000) {
+    const now = Date.now();
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const body = Buffer.from(JSON.stringify({ ...payload, iat: now, exp: now + ttlMs })).toString('base64url');
+    const sig = crypto.createHmac('sha256', jwtSecret).update(`${header}.${body}`).digest('base64url');
+    return `${header}.${body}.${sig}`;
+  }
+
+  function verifyToken(authHeader) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+    const parts = authHeader.slice(7).split('.');
+    if (parts.length !== 3) return null;
+    const expected = crypto.createHmac('sha256', jwtSecret).update(`${parts[0]}.${parts[1]}`).digest('base64url');
+    const a = Buffer.from(parts[2]);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    try {
+      const decoded = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8'));
+      if (decoded.exp && Date.now() > decoded.exp) return null;
+      return decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  function corsHeaders() {
+    return allowedOrigin ? { 'Access-Control-Allow-Origin': allowedOrigin } : {};
+  }
+
+  function sendJson(res, status, data) {
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...corsHeaders()
+    });
+    res.end(JSON.stringify(data));
+  }
+
+  function readRawBody(req, maxBytes = 6 * 1024 * 1024) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let len = 0;
+      req.on('data', (c) => {
+        len += c.length;
+        if (len > maxBytes) {
+          reject(new Error('Body too large'));
+          req.destroy();
+          return;
+        }
+        chunks.push(c);
+      });
+      req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
+      req.on('error', reject);
+    });
+  }
+
+  async function readBody(req, maxBytes = 6 * 1024 * 1024) {
+    const raw = await readRawBody(req, maxBytes);
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new Error('Invalid JSON');
+    }
+  }
+
+  function mediaStatusForUrls(urls) {
+    let hasPending = false;
+    for (const u of urls) {
+      const rel = extractUploadRelativePath(u);
+      if (!rel) continue;
+      const rec = store.mediaAudits[rel];
+      if (!rec) continue;
+      if (rec.status === 'reject') return 'reject';
+      if (rec.status === 'pending') hasPending = true;
+    }
+    return hasPending ? 'pending' : 'pass';
+  }
+
+  function recomputeAuditStatus(record, urls) {
+    const mediaState = mediaStatusForUrls(urls);
+    if (mediaState === 'reject' || record.textAuditStatus === 'reject') {
+      record.auditStatus = 'reject';
+    } else if (mediaState === 'pending' || record.textAuditStatus === 'pending') {
+      record.auditStatus = 'pending';
+    } else {
+      record.auditStatus = 'pass';
+    }
+  }
+
+  function propagateMediaAudit(relUrl, nextStatus) {
+    const rec = store.mediaAudits[relUrl];
+    if (rec) {
+      rec.status = nextStatus;
+      if (nextStatus === 'reject' && rec.filePath && fs.existsSync(rec.filePath)) {
+        try { fs.unlinkSync(rec.filePath); } catch {}
+      }
+    }
+    for (const c of Object.values(store.creations)) {
+      const urls = [c.photoUrl, ...(Array.isArray(c.photoUrls) ? c.photoUrls : []), c.voiceUrl];
+      if (urls.some((u) => extractUploadRelativePath(u) === relUrl)) {
+        recomputeAuditStatus(c, urls);
+      }
+    }
+    for (const r of Object.values(store.relays)) {
+      const urls = [r.leftImageData, r.rightImageData];
+      if (urls.some((u) => extractUploadRelativePath(u) === relUrl)) {
+        recomputeAuditStatus(r, urls);
+      }
+    }
+    for (const g of Object.values(store.gifts || {})) {
+      const urls = [g.note?.voiceUrl, g.note?.photoUrl, g.cover?.imageUrl];
+      if (urls.some((u) => extractUploadRelativePath(u) === relUrl)) {
+        recomputeAuditStatus(g, urls);
+      }
+    }
+    scheduleSave(200);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    let urlObj;
+    let pathname;
+    try {
+      urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+      pathname = decodeURIComponent(urlObj.pathname);
+    } catch {
+      return sendJson(res, 400, { error: 'Malformed request URL' });
+    }
+    const auth = verifyToken(req.headers.authorization || '');
+    const clientIp = (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim()
+      || req.socket?.remoteAddress || 'unknown';
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        ...corsHeaders(),
+        'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+      });
+      return res.end();
+    }
+
+    // WeChat async media check push callback (exempt from user rate limits)
+    if (pathname === '/api/wx/msg-callback') {
+      const signature = urlObj.searchParams.get('signature') || '';
+      const timestamp = urlObj.searchParams.get('timestamp') || '';
+      const nonce = urlObj.searchParams.get('nonce') || '';
+      const echostr = urlObj.searchParams.get('echostr') || '';
+
+      if (isProd && !wxCallbackToken) {
+        return sendJson(res, 503, { error: 'WX_CALLBACK_TOKEN not configured' });
+      }
+      if ((isProd || wxCallbackToken) && !verifyWxSignature({ signature, timestamp, nonce, token: wxCallbackToken })) {
+        return sendJson(res, 403, { error: 'Invalid WeChat signature' });
+      }
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end(echostr);
+      }
+      if (req.method === 'POST') {
+        try {
+          const body = await readBody(req, 512 * 1024);
+          if (body.Event === 'wxa_media_check' && body.trace_id) {
+            const relUrl = store.traceMap[body.trace_id];
+            const suggest = body.result?.suggest || 'review';
+            const nextStatus = suggest === 'risky' ? 'reject' : (suggest === 'pass' ? 'pass' : 'pending');
+            if (relUrl) propagateMediaAudit(relUrl, nextStatus);
+          }
+          res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end('success');
+        } catch (err) {
+          return sendJson(res, 400, { error: err.message });
+        }
+      }
+    }
+
+    // Rate limiting on /api/*
+    if (pathname.startsWith('/api/') && pathname !== '/api/health') {
+      const isWrite = req.method !== 'GET';
+      const limit = isWrite ? writeRateLimit : readRateLimit;
+      const bucketKey = `${isWrite ? 'w' : 'r'}:${auth?.openid || clientIp}`;
+      if (!checkRateLimit(bucketKey, limit)) {
+        return sendJson(res, 429, { error: '请求过于频繁，请稍后再试' });
+      }
+    }
+
+    // Serve curated cover artworks (957x1278 bases, 240x320 thumbs, 1053x1746 transparent pendants)
+    if (req.method === 'GET' && pathname.startsWith('/covers/')) {
+      const sub = pathname.slice('/covers/'.length);
+      const isThumb = sub.startsWith('thumbs/');
+      const isPendant = sub.startsWith('pendants/');
+      const rawName = isThumb
+        ? sub.slice('thumbs/'.length)
+        : (isPendant ? sub.slice('pendants/'.length) : sub);
+      if (!rawName || rawName.includes('/') || rawName.includes('\\') || rawName.includes('..')) {
+        return sendJson(res, 404, { error: 'Cover image not found' });
+      }
+      const filename = path.basename(rawName);
+      const full = isThumb
+        ? path.join(__dirname, 'public', 'covers', 'thumbs', filename)
+        : (isPendant
+          ? path.join(__dirname, 'public', 'covers', 'pendants', filename)
+          : path.join(__dirname, 'public', 'covers', filename));
+      if (!fs.existsSync(full)) return sendJson(res, 404, { error: 'Cover image not found' });
+      const ext = path.extname(filename).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
+      return pipeStaticFile(res, full, {
+        'Content-Type': mime,
+        ...corsHeaders(),
+        'Cache-Control': isProd ? 'public, max-age=604800' : 'no-cache, no-store, must-revalidate'
+      });
+    }
+
+    // Static uploaded audio & image files (block rejected files)
+    if (req.method === 'GET' && pathname.startsWith('/uploads/audio/')) {
+      const filename = path.basename(pathname);
+      const relUrl = `/uploads/audio/${filename}`;
+      if (store.mediaAudits[relUrl]?.status === 'reject') {
+        return sendJson(res, 403, { error: 'Audio blocked by content safety' });
+      }
+      const full = path.join(audioDir, filename);
+      if (!fs.existsSync(full)) return sendJson(res, 404, { error: 'Audio not found' });
+      const ext = path.extname(filename).toLowerCase();
+      const mime = ext === '.aac' ? 'audio/aac' : 'audio/mpeg';
+      return pipeStaticFile(res, full, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/uploads/images/')) {
+      const filename = path.basename(pathname);
+      const relUrl = `/uploads/images/${filename}`;
+      if (store.mediaAudits[relUrl]?.status === 'reject') {
+        return sendJson(res, 403, { error: 'Image blocked by content safety' });
+      }
+      const full = path.join(imageDir, filename);
+      if (!fs.existsSync(full)) return sendJson(res, 404, { error: 'Image not found' });
+      const ext = path.extname(filename).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
+      return pipeStaticFile(res, full, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, {
+        status: 'ok',
+        version: '3.3.0-release',
+        env: isProd ? 'production' : 'development',
+        uptimeSec: Math.round(process.uptime()),
+        readiness: {
+          wxAuthReady: Boolean(wxAppId && wxSecret),
+          wxSecReady: Boolean(wxAppId && wxSecret),
+          callbackReady: Boolean(wxCallbackToken),
+          publicBaseReady: /^https:\/\//i.test(publicBaseUrl)
+        },
+        users: Object.keys(store.users).length,
+        gifts: Object.keys(store.gifts || {}).length,
+        reminders: (store.reminders || []).length,
+        creations: Object.keys(store.creations).length,
+        relays: Object.keys(store.relays).length,
+        walls: Object.keys(store.walls).length
+      });
+    }
+
+    // GET /api/festivals (P2 节日内容日历热更新)
+    if (req.method === 'GET' && pathname === '/api/festivals') {
+      const fpath = path.join(__dirname, 'public', 'festivals.json');
+      if (!fs.existsSync(fpath)) return sendJson(res, 404, { error: 'Festivals config not found' });
+      return pipeStaticFile(res, fpath, {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...corsHeaders(),
+        'Cache-Control': 'public, max-age=3600'
+      });
+    }
+
+    // GET /api/reminders (P2 订阅提醒列表，仅本人可见，不回传 openid)
+    if (req.method === 'GET' && pathname === '/api/reminders') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      const list = (store.reminders || [])
+        .filter((r) => r.userId === auth.userId)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+        .map(publicReminder);
+      return sendJson(res, 200, { reminders: list });
+    }
+
+    // POST /api/reminders (登记亲友生日或定时拆封订阅提醒)
+    if (req.method === 'POST' && pathname === '/api/reminders') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再添加提醒' });
+      try {
+        const body = await readBody(req, 16 * 1024);
+        const type = body.type === 'capsule' ? 'capsule' : 'birthday';
+        const name = String(body.name || (type === 'capsule' ? '定时礼盒' : '亲友生日')).trim().slice(0, 24);
+        const textCheck = await wxSec.checkTextSecurity({ content: name, openid: auth.openid, scene: 1 });
+        if (!textCheck.ok) return sendJson(res, 400, { error: textCheck.reason || '提醒名称未通过安全审核' });
+
+        const id = `rem_${Date.now().toString(36)}_${crypto.randomBytes(2).toString('hex')}`;
+        const item = {
+          id,
+          userId: auth.userId,
+          openid: auth.openid,
+          type,
+          name,
+          date: typeof body.date === 'string' ? body.date.slice(0, 16) : '',
+          fireAt: typeof body.fireAt === 'string' ? body.fireAt.slice(0, 40) : '',
+          giftId: typeof body.giftId === 'string' ? body.giftId.slice(0, 24) : '',
+          subscribed: Boolean(body.subscribed),
+          sentAt: '',
           createdAt: new Date().toISOString()
         };
+        if (!Array.isArray(store.reminders)) store.reminders = [];
+        // 同一个定时礼盒去重覆盖
+        if (type === 'capsule' && item.giftId) {
+          store.reminders = store.reminders.filter((r) => !(r.userId === auth.userId && r.type === 'capsule' && r.giftId === item.giftId));
+        }
+        store.reminders.unshift(item);
+        scheduleSave(200);
+        return sendJson(res, 201, { reminder: publicReminder(item) });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      store.users[openid].lastLoginAt = new Date().toISOString();
-      saveStore(store);
-
-      const user = store.users[openid];
-      const token = signToken({ userId: user.id, openid: user.openid });
-      return sendJson(res, 200, { token, user });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  // PATCH /api/users/me
-  if (req.method === 'PATCH' && pathname === '/api/users/me') {
-    if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
-    try {
-      const body = await readBody(req);
-      const user = store.users[auth.openid];
-      if (typeof body.nickname === 'string' && body.nickname.trim()) {
-        user.nickname = body.nickname.trim().slice(0, 32);
-      }
-      if (typeof body.avatarUrl === 'string') {
-        user.avatarUrl = body.avatarUrl.slice(0, 500);
-      }
-      saveStore(store);
-      return sendJson(res, 200, { user });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+    // DELETE /api/reminders/:id
+    const remDelMatch = pathname.match(/^\/api\/reminders\/([a-zA-Z0-9_-]+)$/);
+    if (req.method === 'DELETE' && remDelMatch) {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      const before = (store.reminders || []).length;
+      store.reminders = (store.reminders || []).filter((r) => !(r.id === remDelMatch[1] && r.userId === auth.userId));
+      if (store.reminders.length !== before) scheduleSave(200);
+      return sendJson(res, 200, { ok: true });
     }
-  }
 
-  // POST /api/creations (支持火漆印章、定时拆封、声纹留声)
-  if (req.method === 'POST' && pathname === '/api/creations') {
-    try {
-      const body = await readBody(req);
-      const joinedText = `${body.recipient || ''} ${body.title || ''} ${body.message || ''}`;
-      if (!basicContentAudit(joinedText)) {
-        return sendJson(res, 400, { error: '祝福内容未通过安全审核，请修改后重试' });
+    // POST /api/auth/wx-login
+    if (req.method === 'POST' && pathname === '/api/auth/wx-login') {
+      try {
+        const { code } = await readBody(req, 16 * 1024);
+        if (!code) return sendJson(res, 400, { error: 'Missing wx.login code' });
+
+        let openid = '';
+        if (wxAppId && wxSecret) {
+          const wxRes = await fetchImpl(
+            `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(wxAppId)}&secret=${encodeURIComponent(wxSecret)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`,
+            { signal: AbortSignal.timeout(8000) }
+          );
+          const wxJson = await wxRes.json();
+          if (!wxJson.openid) {
+            return sendJson(res, 401, { error: wxJson.errmsg || '微信登录校验失败' });
+          }
+          openid = wxJson.openid;
+        } else if (isProd) {
+          return sendJson(res, 500, { error: 'Server missing WX_APPID / WX_SECRET' });
+        } else {
+          openid = `dev_openid_${crypto.createHash('sha1').update(String(code)).digest('hex').slice(0, 12)}`;
+        }
+
+        if (!store.users[openid]) {
+          store.users[openid] = {
+            id: crypto.randomUUID(),
+            openid,
+            nickname: '岁时旅人',
+            avatarUrl: '',
+            createdAt: new Date().toISOString()
+          };
+        }
+        store.users[openid].lastLoginAt = new Date().toISOString();
+        scheduleSave(200);
+
+        const user = store.users[openid];
+        const token = signToken({ userId: user.id, openid: user.openid });
+        return sendJson(res, 200, { token, user: publicUser(user) });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      const shortId = crypto.randomBytes(4).toString('hex').slice(0, 7);
-      const record = {
-        shortId,
-        userId: auth ? auth.userId : null,
-        recipient: String(body.recipient || '亲爱的朋友').slice(0, 40),
-        title: String(body.title || '岁岁安澜 · 星河常明').slice(0, 80),
-        message: String(body.message || '').slice(0, 300),
-        effect: VALID_EFFECTS.includes(body.effect) ? body.effect : 'fireworks',
-        theme: VALID_THEMES.includes(body.theme) ? body.theme : 'gold',
-        photoUrl: typeof body.photoUrl === 'string' ? body.photoUrl.slice(0, 600) : '',
-        sourceFormat: typeof body.sourceFormat === 'string' ? body.sourceFormat.slice(0, 20) : 'html',
-        sealStyle: VALID_SEALS.includes(body.sealStyle) ? body.sealStyle : 'crimson',
-        sealChar: String(body.sealChar || '启').slice(0, 2),
-        unlockAt: typeof body.unlockAt === 'string' ? body.unlockAt.slice(0, 40) : '',
-        voiceUrl: typeof body.voiceUrl === 'string' ? body.voiceUrl.slice(0, 400) : '',
-        voiceDuration: Math.max(0, Math.min(60, Number(body.voiceDuration || 0))),
-        auditStatus: 'pass',
-        viewCount: 0,
-        createdAt: new Date().toISOString()
-      };
-      store.creations[shortId] = record;
-      saveStore(store);
-      return sendJson(res, 201, record);
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  // GET /api/creations
-  if (req.method === 'GET' && pathname === '/api/creations') {
-    const list = Object.values(store.creations)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 30);
-    return sendJson(res, 200, { creations: list });
-  }
+    // POST /api/uploads/image (Auth required + magic check + async media check)
+    if (req.method === 'POST' && pathname === '/api/uploads/image') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再上传图片' });
+      try {
+        const body = await readBody(req, 6 * 1024 * 1024);
+        if (!body.base64) return sendJson(res, 400, { error: 'Missing base64 image payload' });
+        const clean = String(body.base64).replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '');
+        const buf = Buffer.from(clean, 'base64');
+        if (buf.length < 16 || buf.length > 4 * 1024 * 1024) {
+          return sendJson(res, 400, { error: '图片大小需在 4MB 以内' });
+        }
+        const detectedExt = detectImageType(buf);
+        if (!detectedExt) {
+          return sendJson(res, 400, { error: '仅支持 JPG/PNG/WebP 图片文件' });
+        }
+        const filename = `img_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}.${detectedExt}`;
+        const fullPath = path.join(imageDir, filename);
+        fs.writeFileSync(fullPath, buf);
 
-  // GET /api/creations/:shortId
-  const cardMatch = pathname.match(/^\/api\/creations\/([a-zA-Z0-9_-]+)$/);
-  if (req.method === 'GET' && cardMatch) {
-    const item = store.creations[cardMatch[1]];
-    if (!item) return sendJson(res, 404, { error: 'Card not found' });
-    item.viewCount += 1;
-    saveStore(store);
-    return sendJson(res, 200, item);
-  }
+        const relUrl = `/uploads/images/${filename}`;
+        const audit = await wxSec.submitMediaCheckAsync({
+          mediaUrl: relUrl,
+          mediaType: 2,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!audit.ok) {
+          try { fs.unlinkSync(fullPath); } catch {}
+          return sendJson(res, 400, { error: audit.reason || '图片安全审核失败' });
+        }
 
-  // POST /api/relays (发起双人接力合拍：封存左半边)
-  if (req.method === 'POST' && pathname === '/api/relays') {
-    try {
-      const body = await readBody(req, 5 * 1024 * 1024);
-      if (!basicContentAudit(`${body.leftAuthor || ''} ${body.leftMessage || ''}`)) {
-        return sendJson(res, 400, { error: '内容未通过安全审核' });
+        store.mediaAudits[relUrl] = { status: audit.status, traceId: audit.traceId, filePath: fullPath };
+        if (audit.traceId) store.traceMap[audit.traceId] = relUrl;
+        scheduleSave(200);
+
+        return sendJson(res, 201, {
+          imageUrl: relUrl,
+          auditStatus: audit.status,
+          size: buf.length
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      const id = crypto.randomBytes(4).toString('hex').slice(0, 7);
-      const year = new Date().getFullYear();
-      const serialNo = `NO. ${year}-${id.slice(0, 4).toUpperCase()}`;
-      const relay = {
-        id,
-        serialNo,
-        cardStyle: ['polaroid', 'boarding', 'ticket'].includes(body.cardStyle) ? body.cardStyle : 'polaroid',
-        status: 'waiting',
-        leftAuthor: String(body.leftAuthor || '发起人').slice(0, 24),
-        leftMessage: String(body.leftMessage || '我画好了左半边，等你来补全 ✨').slice(0, 140),
-        leftImageData: typeof body.leftImageData === 'string' ? body.leftImageData.slice(0, 1500000) : '',
-        rightAuthor: '',
-        rightMessage: '',
-        rightImageData: '',
-        completedAt: '',
-        createdAt: new Date().toISOString()
-      };
-      store.relays[id] = relay;
-      saveStore(store);
-      return sendJson(res, 201, relay);
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  // GET /api/relays/:id
-  const relayGetMatch = pathname.match(/^\/api\/relays\/([a-zA-Z0-9_-]+)$/);
-  if (req.method === 'GET' && relayGetMatch) {
-    const relay = store.relays[relayGetMatch[1]];
-    if (!relay) return sendJson(res, 404, { error: 'Relay card not found' });
-    return sendJson(res, 200, relay);
-  }
+    // POST /api/uploads/audio (Auth required + size check + async media check)
+    if (req.method === 'POST' && pathname === '/api/uploads/audio') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再上传语音' });
+      try {
+        const body = await readBody(req, 3 * 1024 * 1024);
+        if (!body.base64) return sendJson(res, 400, { error: 'Missing base64 audio payload' });
+        const clean = String(body.base64).replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, '');
+        const buf = Buffer.from(clean, 'base64');
+        if (buf.length < 16 || buf.length > 2 * 1024 * 1024) {
+          return sendJson(res, 400, { error: '语音大小需在 2MB 以内' });
+        }
+        const ext = body.ext === 'aac' ? 'aac' : 'mp3';
+        const filename = `voice_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
+        const fullPath = path.join(audioDir, filename);
+        fs.writeFileSync(fullPath, buf);
 
-  // POST /api/relays/:id/complete (好友补全右半边 -> 合体封存)
-  const relayCompleteMatch = pathname.match(/^\/api\/relays\/([a-zA-Z0-9_-]+)\/complete$/);
-  if (req.method === 'POST' && relayCompleteMatch) {
-    const relay = store.relays[relayCompleteMatch[1]];
-    if (!relay) return sendJson(res, 404, { error: 'Relay card not found' });
-    try {
-      const body = await readBody(req, 5 * 1024 * 1024);
-      if (!basicContentAudit(`${body.rightAuthor || ''} ${body.rightMessage || ''}`)) {
-        return sendJson(res, 400, { error: '内容未通过安全审核' });
+        const relUrl = `/uploads/audio/${filename}`;
+        const audit = await wxSec.submitMediaCheckAsync({
+          mediaUrl: relUrl,
+          mediaType: 1,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!audit.ok) {
+          try { fs.unlinkSync(fullPath); } catch {}
+          return sendJson(res, 400, { error: audit.reason || '语音安全审核失败' });
+        }
+
+        store.mediaAudits[relUrl] = { status: audit.status, traceId: audit.traceId, filePath: fullPath };
+        if (audit.traceId) store.traceMap[audit.traceId] = relUrl;
+        scheduleSave(200);
+
+        return sendJson(res, 201, {
+          voiceUrl: relUrl,
+          auditStatus: audit.status,
+          size: buf.length
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      relay.rightAuthor = String(body.rightAuthor || '合拍好友').slice(0, 24);
-      relay.rightMessage = String(body.rightMessage || '收到你的星光，另一半由我点亮！').slice(0, 140);
-      relay.rightImageData = typeof body.rightImageData === 'string' ? body.rightImageData.slice(0, 1500000) : '';
-      relay.status = 'completed';
-      relay.completedAt = new Date().toISOString();
-      saveStore(store);
+    }
+
+    // PATCH /api/users/me
+    if (req.method === 'PATCH' && pathname === '/api/users/me') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      try {
+        const body = await readBody(req, 32 * 1024);
+        const user = store.users[auth.openid];
+        if (typeof body.nickname === 'string' && body.nickname.trim()) {
+          const nick = body.nickname.trim().slice(0, 32);
+          const check = await wxSec.checkTextSecurity({ content: nick, openid: auth.openid, scene: 1 });
+          if (!check.ok) return sendJson(res, 400, { error: check.reason || '昵称未通过安全审核' });
+          user.nickname = nick;
+        }
+        if (typeof body.avatarUrl === 'string') {
+          if (!isSafeMediaUrl(body.avatarUrl, isProd)) {
+            return sendJson(res, 400, { error: '头像地址无效，请先上传后再保存' });
+          }
+          user.avatarUrl = body.avatarUrl.slice(0, 500);
+        }
+        scheduleSave(200);
+        return sendJson(res, 200, { user: publicUser(user) });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // POST /api/gifts (P1 统一节日礼盒)
+    if (req.method === 'POST' && pathname === '/api/gifts') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再封存礼盒' });
+      try {
+        const body = await readBody(req, 64 * 1024);
+        const fromName = String(body.from?.name || body.fromName || store.users[auth.openid].nickname || '朋友').trim().slice(0, 20);
+        const toName = String(body.to?.name || body.toName || '朋友').trim().slice(0, 20);
+        const relation = VALID_RELATIONS.includes(body.to?.relation || body.relation)
+          ? (body.to?.relation || body.relation)
+          : 'friend';
+        const scene = VALID_SCENES.includes(body.scene) ? body.scene : 'cny';
+
+        const noteText = String(body.note?.text ?? body.message ?? '').trim().slice(0, 120);
+        const voiceUrl = typeof body.note?.voiceUrl === 'string' ? body.note.voiceUrl.trim().slice(0, 400) : '';
+        const voiceSec = Math.max(0, Math.min(60, Number(body.note?.voiceSec || 0)));
+        const photoUrl = typeof body.note?.photoUrl === 'string' ? body.note.photoUrl.trim().slice(0, 600) : '';
+        const coverUrl = typeof body.cover?.imageUrl === 'string' ? body.cover.imageUrl.trim().slice(0, 600) : '';
+
+        if (!isSafeMediaUrl(voiceUrl, isProd) || !isSafeMediaUrl(photoUrl, isProd) || !isSafeMediaUrl(coverUrl, isProd)) {
+          return sendJson(res, 400, { error: '语音、照片或封面尚未上传完成，请重试' });
+        }
+
+        const finaleRaw = String(body.hanabi?.finaleText || '').trim();
+        if (finaleRaw && !/^[\u4e00-\u9fa5]{1,4}$/.test(finaleRaw)) {
+          return sendJson(res, 400, { error: '烟花落款仅支持 1-4 个汉字' });
+        }
+
+        const brandName = String(body.brand?.name || '').trim().slice(0, 24);
+        const brandSlogan = String(body.brand?.slogan || '').trim().slice(0, 40);
+        const brandLogoUrl = typeof body.brand?.logoUrl === 'string' ? body.brand.logoUrl.trim().slice(0, 400) : '';
+        if (!isSafeMediaUrl(brandLogoUrl, isProd)) {
+          return sendJson(res, 400, { error: '品牌图标地址无效' });
+        }
+
+        const joined = `${fromName} ${toName} ${noteText} ${finaleRaw} ${brandName} ${brandSlogan}`;
+        const textCheck = await wxSec.checkTextSecurity({ content: joined, openid: auth.openid, scene: 2 });
+        if (!textCheck.ok) {
+          return sendJson(res, 400, { error: textCheck.reason || '内容未通过安全审核，请修改后重试' });
+        }
+
+        const mediaState = mediaStatusForUrls([voiceUrl, photoUrl, coverUrl, brandLogoUrl]);
+        if (mediaState === 'reject') {
+          return sendJson(res, 400, { error: '语音或图片未通过安全审核，请更换后重试' });
+        }
+
+        const id = `g${crypto.randomBytes(4).toString('hex').slice(0, 7)}`;
+        const gift = {
+          id,
+          fromUserId: auth.userId,
+          receiverUserIds: [],
+          scene,
+          from: { name: fromName },
+          to: { name: toName, relation },
+          note: { text: noteText || '新的一年，愿你平平安安。', voiceUrl, voiceSec: voiceUrl ? voiceSec : 0, photoUrl },
+          hanabi: {
+            enabled: body.hanabi?.enabled !== false,
+            backdrop: VALID_BACKDROPS.includes(body.hanabi?.backdrop) ? body.hanabi.backdrop : 'city_river',
+            presetKey: String(body.hanabi?.presetKey || 'cny_zero').slice(0, 32),
+            seq: String(body.hanabi?.seq || '').slice(0, 400),
+            finaleText: finaleRaw
+          },
+          cover: {
+            enabled: Boolean(body.cover?.enabled),
+            templateKey: String(body.cover?.templateKey || '').slice(0, 32),
+            imageUrl: coverUrl
+          },
+          sign: {
+            enabled: Boolean(body.sign?.enabled),
+            id: String(body.sign?.id || '').slice(0, 32),
+            title: String(body.sign?.title || '').slice(0, 20),
+            text: String(body.sign?.text || '').slice(0, 80)
+          },
+          brand: brandName ? { name: brandName, slogan: brandSlogan, logoUrl: brandLogoUrl } : null,
+          unlockAt: typeof body.unlockAt === 'string' ? body.unlockAt.slice(0, 40) : '',
+          replyOf: typeof body.replyOf === 'string' ? body.replyOf.slice(0, 24) : '',
+          unlockedPerks: Array.isArray(body.unlockedPerks) ? body.unlockedPerks.slice(0, 6).map((p) => String(p).slice(0, 24)) : [],
+          textAuditStatus: textCheck.status,
+          auditStatus: (textCheck.status === 'pending' || mediaState === 'pending') ? 'pending' : 'pass',
+          viewCount: 0,
+          createdAt: new Date().toISOString()
+        };
+        if (!store.gifts) store.gifts = {};
+        store.gifts[id] = gift;
+        scheduleSave(200);
+        return sendJson(res, 201, { ...gift, isOwner: true });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // GET /api/gifts/mine?type=sent|received
+    if (req.method === 'GET' && pathname === '/api/gifts/mine') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      const type = urlObj.searchParams.get('type') === 'received' ? 'received' : 'sent';
+      const all = Object.values(store.gifts || {});
+      const sent = all.filter((g) => g.fromUserId && g.fromUserId === auth.userId);
+      const received = all.filter((g) => Array.isArray(g.receiverUserIds) && g.receiverUserIds.includes(auth.userId) && g.auditStatus === 'pass');
+      const target = (type === 'received' ? received : sent)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 30);
+      return sendJson(res, 200, {
+        gifts: target,
+        sentCount: sent.length,
+        receivedCount: received.length
+      });
+    }
+
+    // GET /api/gifts/:id
+    const giftMatch = pathname.match(/^\/api\/gifts\/([a-zA-Z0-9_-]+)$/);
+    if (req.method === 'GET' && giftMatch) {
+      const gift = (store.gifts || {})[giftMatch[1]];
+      if (!gift) return sendJson(res, 404, { error: '礼盒不存在' });
+      const isOwner = Boolean(auth && gift.fromUserId && auth.userId === gift.fromUserId);
+      if (gift.auditStatus === 'reject') {
+        return sendJson(res, 403, { error: '该礼盒内容未通过安全审核', auditStatus: 'reject' });
+      }
+      if (gift.auditStatus === 'pending' && !isOwner) {
+        return sendJson(res, 200, { id: gift.id, auditStatus: 'pending', isOwner: false });
+      }
+      if (auth && auth.userId && !isOwner && gift.id !== 'demo_cny') {
+        if (!Array.isArray(gift.receiverUserIds)) gift.receiverUserIds = [];
+        if (!gift.receiverUserIds.includes(auth.userId)) {
+          gift.receiverUserIds.push(auth.userId);
+        }
+      }
+      gift.viewCount = (gift.viewCount || 0) + 1;
+      scheduleSave(2000);
+      return sendJson(res, 200, { ...gift, isOwner });
+    }
+
+    // POST /api/creations
+    if (req.method === 'POST' && pathname === '/api/creations') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再封存贺卡' });
+      try {
+        const body = await readBody(req, 64 * 1024);
+        const recipient = String(body.recipient || '亲爱的朋友').trim().slice(0, 40);
+        const title = String(body.title || '岁岁平安').trim().slice(0, 80);
+        const message = String(body.message || '').trim().slice(0, 300);
+        const sealChar = String(body.sealChar || '启').trim().slice(0, 2);
+
+        const rawPhotoUrls = Array.isArray(body.photoUrls)
+          ? body.photoUrls.slice(0, 9).map((u) => (typeof u === 'string' ? u.trim().slice(0, 600) : '')).filter(Boolean)
+          : [];
+        const singlePhoto = typeof body.photoUrl === 'string' ? body.photoUrl.trim().slice(0, 600) : '';
+        const photoUrls = rawPhotoUrls.length ? rawPhotoUrls : (singlePhoto ? [singlePhoto] : []);
+        const photoUrl = photoUrls[0] || '';
+        const voiceUrl = typeof body.voiceUrl === 'string' ? body.voiceUrl.trim().slice(0, 400) : '';
+        if (photoUrls.some((u) => !isSafeMediaUrl(u, isProd)) || !isSafeMediaUrl(voiceUrl, isProd)) {
+          return sendJson(res, 400, { error: '图片或语音尚未上传完成，请重试' });
+        }
+
+        const textCheck = await wxSec.checkTextSecurity({
+          content: `${recipient} ${title} ${message} ${sealChar}`,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!textCheck.ok) {
+          return sendJson(res, 400, { error: textCheck.reason || '祝福内容未通过安全审核，请修改后重试' });
+        }
+
+        const mediaState = mediaStatusForUrls([...photoUrls, voiceUrl]);
+        if (mediaState === 'reject') {
+          return sendJson(res, 400, { error: '上传的图片或语音未通过安全审核，请更换后重试' });
+        }
+
+        const shortId = crypto.randomBytes(4).toString('hex').slice(0, 7);
+        const rawTheme = typeof body.theme === 'string' ? body.theme.trim() : '';
+        const safeTheme = (VALID_THEMES.includes(rawTheme) || /^#[0-9A-Fa-f]{6}$/.test(rawTheme)) ? rawTheme : 'gold';
+        const record = {
+          shortId,
+          userId: auth.userId,
+          recipient,
+          title,
+          message,
+          effect: VALID_EFFECTS.includes(body.effect) ? body.effect : 'fireworks',
+          theme: safeTheme,
+          photoUrl,
+          photoUrls,
+          sourceFormat: typeof body.sourceFormat === 'string' ? body.sourceFormat.slice(0, 20) : 'html',
+          sealStyle: VALID_SEALS.includes(body.sealStyle) ? body.sealStyle : 'crimson',
+          sealChar,
+          unlockAt: typeof body.unlockAt === 'string' ? body.unlockAt.slice(0, 40) : '',
+          voiceUrl,
+          voiceDuration: Math.max(0, Math.min(60, Number(body.voiceDuration || 0))),
+          textAuditStatus: textCheck.status,
+          auditStatus: (textCheck.status === 'pending' || mediaState === 'pending') ? 'pending' : 'pass',
+          viewCount: 0,
+          createdAt: new Date().toISOString()
+        };
+        store.creations[shortId] = record;
+        scheduleSave(200);
+        return sendJson(res, 201, { ...record, isOwner: true });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // GET /api/creations (STRICTLY scoped to authenticated user's own creations)
+    if (req.method === 'GET' && pathname === '/api/creations') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      const list = Object.values(store.creations)
+        .filter((item) => item.userId && item.userId === auth.userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 30);
+      return sendJson(res, 200, { creations: list });
+    }
+
+    // GET /api/creations/:shortId
+    const cardMatch = pathname.match(/^\/api\/creations\/([a-zA-Z0-9_-]+)$/);
+    if (req.method === 'GET' && cardMatch) {
+      const item = store.creations[cardMatch[1]];
+      if (!item) return sendJson(res, 404, { error: 'Card not found' });
+      const isOwner = Boolean(auth && item.userId && auth.userId === item.userId);
+      if (item.auditStatus === 'reject') {
+        return sendJson(res, 403, { error: '该贺卡内容未通过安全审核', auditStatus: 'reject' });
+      }
+      if (item.auditStatus === 'pending' && !isOwner) {
+        return sendJson(res, 200, { shortId: item.shortId, auditStatus: 'pending', isOwner: false });
+      }
+      item.viewCount = (item.viewCount || 0) + 1;
+      scheduleSave(2000);
+      return sendJson(res, 200, { ...item, isOwner });
+    }
+
+    // POST /api/relays
+    if (req.method === 'POST' && pathname === '/api/relays') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再发起合拍' });
+      try {
+        const body = await readBody(req, 64 * 1024);
+        const leftAuthor = String(body.leftAuthor || '发起人').trim().slice(0, 24);
+        const leftMessage = String(body.leftMessage || '我画好了左半边，等你来补全').trim().slice(0, 140);
+        const leftImg = String(body.leftImageUrl ?? body.leftImageData ?? '').trim().slice(0, 600);
+        if (!isSafeMediaUrl(leftImg, isProd)) {
+          return sendJson(res, 400, { error: '画面尚未上传成功，请重试' });
+        }
+
+        const textCheck = await wxSec.checkTextSecurity({
+          content: `${leftAuthor} ${leftMessage}`,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!textCheck.ok) {
+          return sendJson(res, 400, { error: textCheck.reason || '内容未通过安全审核' });
+        }
+        const mediaState = mediaStatusForUrls([leftImg]);
+        if (mediaState === 'reject') {
+          return sendJson(res, 400, { error: '图片未通过安全审核，请更换后重试' });
+        }
+
+        const id = crypto.randomBytes(4).toString('hex').slice(0, 7);
+        const year = new Date().getFullYear();
+        const serialNo = `NO. ${year}-${id.slice(0, 4).toUpperCase()}`;
+        const relay = {
+          id,
+          creatorUserId: auth.userId,
+          serialNo,
+          cardStyle: ['polaroid', 'boarding', 'ticket'].includes(body.cardStyle) ? body.cardStyle : 'polaroid',
+          status: 'waiting',
+          leftAuthor,
+          leftMessage,
+          leftImageData: leftImg,
+          rightAuthor: '',
+          rightMessage: '',
+          rightImageData: '',
+          textAuditStatus: textCheck.status,
+          auditStatus: (textCheck.status === 'pending' || mediaState === 'pending') ? 'pending' : 'pass',
+          completedAt: '',
+          createdAt: new Date().toISOString()
+        };
+        store.relays[id] = relay;
+        scheduleSave(200);
+        return sendJson(res, 201, relay);
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // GET /api/relays/:id
+    const relayGetMatch = pathname.match(/^\/api\/relays\/([a-zA-Z0-9_-]+)$/);
+    if (req.method === 'GET' && relayGetMatch) {
+      const relay = store.relays[relayGetMatch[1]];
+      if (!relay) return sendJson(res, 404, { error: 'Relay card not found' });
+      const isCreator = Boolean(auth && relay.creatorUserId && auth.userId === relay.creatorUserId);
+      if (relay.auditStatus === 'reject') {
+        return sendJson(res, 403, { error: '该合拍卡未通过安全审核', auditStatus: 'reject' });
+      }
+      if (relay.auditStatus === 'pending' && !isCreator) {
+        return sendJson(res, 200, { id: relay.id, status: relay.status, auditStatus: 'pending' });
+      }
       return sendJson(res, 200, relay);
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  // POST /api/walls
-  if (req.method === 'POST' && pathname === '/api/walls') {
-    try {
-      const body = await readBody(req);
-      const id = crypto.randomBytes(4).toString('hex').slice(0, 7);
-      const wall = {
-        id,
-        honoree: String(body.honoree || '寿星好友').slice(0, 32),
-        occasion: String(body.occasion || '生日快乐').slice(0, 60),
-        theme: String(body.theme || 'gold'),
-        createdAt: new Date().toISOString(),
-        notes: []
-      };
-      store.walls[id] = wall;
-      saveStore(store);
-      return sendJson(res, 201, wall);
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // GET /api/walls/:id
-  const wallGetMatch = pathname.match(/^\/api\/walls\/([a-zA-Z0-9_-]+)$/);
-  if (req.method === 'GET' && wallGetMatch) {
-    const wall = store.walls[wallGetMatch[1]];
-    if (!wall) return sendJson(res, 404, { error: 'Wall not found' });
-    return sendJson(res, 200, wall);
-  }
-
-  // POST /api/walls/:id/notes
-  const wallNoteMatch = pathname.match(/^\/api\/walls\/([a-zA-Z0-9_-]+)\/notes$/);
-  if (req.method === 'POST' && wallNoteMatch) {
-    const wall = store.walls[wallNoteMatch[1]];
-    if (!wall) return sendJson(res, 404, { error: 'Wall not found' });
-    try {
-      const body = await readBody(req);
-      if (!basicContentAudit(`${body.authorName || ''} ${body.content || ''}`)) {
-        return sendJson(res, 400, { error: '留言内容未通过安全审核' });
+    // POST /api/relays/:id/complete
+    const relayCompleteMatch = pathname.match(/^\/api\/relays\/([a-zA-Z0-9_-]+)\/complete$/);
+    if (req.method === 'POST' && relayCompleteMatch) {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再合体封存' });
+      const relay = store.relays[relayCompleteMatch[1]];
+      if (!relay) return sendJson(res, 404, { error: 'Relay card not found' });
+      if (relay.readOnly || relay.id === 'demo2026') {
+        return sendJson(res, 403, { error: '示例合拍卡仅支持浏览，请发起新的合拍' });
       }
-      const note = {
-        id: Date.now(),
-        authorName: String(body.authorName || '匿名好友').slice(0, 24),
-        content: String(body.content || '').slice(0, 200),
-        sticker: String(body.sticker || '✨').slice(0, 4),
-        createdAt: new Date().toISOString()
-      };
-      wall.notes.unshift(note);
-      saveStore(store);
-      return sendJson(res, 201, { note, total: wall.notes.length });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+      if (relay.status === 'completed') {
+        return sendJson(res, 409, { error: '该合拍卡已完成封存' });
+      }
+      try {
+        const body = await readBody(req, 64 * 1024);
+        const rightAuthor = String(body.rightAuthor || '合拍好友').trim().slice(0, 24);
+        const rightMessage = String(body.rightMessage || '收到你的祝福，另一半由我补全！').trim().slice(0, 140);
+        const rightImg = String(body.rightImageUrl ?? body.rightImageData ?? '').trim().slice(0, 600);
+        if (!isSafeMediaUrl(rightImg, isProd)) {
+          return sendJson(res, 400, { error: '画面尚未上传成功，请重试' });
+        }
+
+        const textCheck = await wxSec.checkTextSecurity({
+          content: `${rightAuthor} ${rightMessage}`,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!textCheck.ok) {
+          return sendJson(res, 400, { error: textCheck.reason || '内容未通过安全审核' });
+        }
+        const mediaState = mediaStatusForUrls([relay.leftImageData, rightImg]);
+        if (mediaState === 'reject') {
+          return sendJson(res, 400, { error: '图片未通过安全审核，请更换后重试' });
+        }
+
+        relay.rightAuthor = rightAuthor;
+        relay.rightMessage = rightMessage;
+        relay.rightImageData = rightImg;
+        relay.partnerUserId = auth.userId;
+        relay.status = 'completed';
+        relay.completedAt = new Date().toISOString();
+        if (textCheck.status === 'pending') relay.textAuditStatus = 'pending';
+        recomputeAuditStatus(relay, [relay.leftImageData, relay.rightImageData]);
+        scheduleSave(200);
+        return sendJson(res, 200, relay);
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-  }
 
-  return sendJson(res, 404, { error: 'Route not found' });
-});
+    // POST /api/walls
+    if (req.method === 'POST' && pathname === '/api/walls') {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再发起祝福墙' });
+      try {
+        const body = await readBody(req, 32 * 1024);
+        const honoree = String(body.honoree || '寿星好友').trim().slice(0, 32);
+        const occasion = String(body.occasion || '生日快乐').trim().slice(0, 60);
+        const textCheck = await wxSec.checkTextSecurity({
+          content: `${honoree} ${occasion}`,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!textCheck.ok) {
+          return sendJson(res, 400, { error: textCheck.reason || '祝福墙主题未通过安全审核' });
+        }
+        const id = crypto.randomBytes(4).toString('hex').slice(0, 7);
+        const wall = {
+          id,
+          creatorUserId: auth.userId,
+          readOnly: false,
+          honoree,
+          occasion,
+          theme: VALID_THEMES.includes(body.theme) ? body.theme : 'gold',
+          createdAt: new Date().toISOString(),
+          notes: []
+        };
+        store.walls[id] = wall;
+        scheduleSave(200);
+        return sendJson(res, 201, wall);
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
 
-server.listen(PORT, () => {
-  console.log(`SeasonCraft MiniProgram v2.0 Backend running on http://127.0.0.1:${PORT}`);
-});
+    // GET /api/walls/:id (附带群烟花接力序列 relaySeq)
+    const wallGetMatch = pathname.match(/^\/api\/walls\/([a-zA-Z0-9_-]+)$/);
+    if (req.method === 'GET' && wallGetMatch) {
+      const wall = store.walls[wallGetMatch[1]];
+      if (!wall) return sendJson(res, 404, { error: 'Wall not found' });
+      const fireworkSegs = (wall.notes || [])
+        .filter((n) => n.hanabiItem && n.hanabiItem.key)
+        .slice(0, 8)
+        .reverse()
+        .map((n) => `${n.hanabiItem.mode === 'template' ? 't' : 's'}:${n.hanabiItem.key}:${n.hanabiItem.palette || 'gold'}`);
+      return sendJson(res, 200, {
+        ...wall,
+        readOnly: wall.id === 'demo2026' || Boolean(wall.readOnly),
+        relaySeq: fireworkSegs.join('|'),
+        fireworkCount: fireworkSegs.length
+      });
+    }
+
+    // POST /api/walls/:id/notes (支持固定模板群烟花接力，无需自由输入也可加一发)
+    const wallNoteMatch = pathname.match(/^\/api\/walls\/([a-zA-Z0-9_-]+)\/notes$/);
+    if (req.method === 'POST' && wallNoteMatch) {
+      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再留言' });
+      const wall = store.walls[wallNoteMatch[1]];
+      if (!wall) return sendJson(res, 404, { error: 'Wall not found' });
+      if (wall.id === 'demo2026' || wall.readOnly) {
+        return sendJson(res, 403, { error: '示例墙仅支持浏览，请发起你自己的祝福墙' });
+      }
+      try {
+        const body = await readBody(req, 32 * 1024);
+        const authorName = String(body.authorName || '好友').trim().slice(0, 24);
+        const rawHi = body.hanabiItem;
+        let hanabiItem = null;
+        if (rawHi && typeof rawHi === 'object' && /^[a-z0-9_]{1,24}$/.test(String(rawHi.key || ''))) {
+          hanabiItem = {
+            mode: rawHi.mode === 'template' ? 'template' : 'shell',
+            key: String(rawHi.key),
+            palette: /^[a-z0-9_]{1,16}$/.test(String(rawHi.palette || '')) ? String(rawHi.palette) : 'gold',
+            label: String(rawHi.label || '礼花').trim().slice(0, 12)
+          };
+        }
+        const content = String(body.content || (hanabiItem ? `添了一发「${hanabiItem.label}」烟花` : '')).trim().slice(0, 200);
+        if (!content) return sendJson(res, 400, { error: '请填写祝福或选一发烟花' });
+
+        const textCheck = await wxSec.checkTextSecurity({
+          content: `${authorName} ${content}`,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!textCheck.ok) {
+          return sendJson(res, 400, { error: textCheck.reason || '留言内容未通过安全审核' });
+        }
+        if (textCheck.status === 'pending') {
+          return sendJson(res, 400, { error: '留言内容需人工复核，请调整措辞后重试' });
+        }
+
+        const note = {
+          id: Date.now(),
+          userId: auth.userId,
+          authorName,
+          content,
+          sticker: String(body.sticker || '').slice(0, 4),
+          hanabiItem,
+          createdAt: new Date().toISOString()
+        };
+        wall.notes.unshift(note);
+        scheduleSave(200);
+        const fireworkSegs = wall.notes
+          .filter((n) => n.hanabiItem && n.hanabiItem.key)
+          .slice(0, 8)
+          .reverse()
+          .map((n) => `${n.hanabiItem.mode === 'template' ? 't' : 's'}:${n.hanabiItem.key}:${n.hanabiItem.palette || 'gold'}`);
+        return sendJson(res, 201, {
+          note,
+          total: wall.notes.length,
+          relaySeq: fireworkSegs.join('|'),
+          fireworkCount: fireworkSegs.length
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    return sendJson(res, 404, { error: 'Route not found' });
+  });
+
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.flushStoreSync = flushStoreSync;
+  server.store = store;
+  return server;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
+  const PORT = Number(process.env.PORT || 3000);
+  const server = createAppServer();
+  const shutdown = () => {
+    server.flushStoreSync();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+  server.listen(PORT, () => {
+    const mode = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+    console.log(`SeasonCraft Backend (${mode}) listening on port ${PORT}`);
+  });
+}

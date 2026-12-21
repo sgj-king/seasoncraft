@@ -1,0 +1,59 @@
+<view class="paper-page wl-page {{themeClass}}">
+  <block wx:if="{{mode === 'create'}}">
+    <view class="paper-card wall-head">
+      <view class="t-sub c-ochre">亲友祝福墙 · 群烟花接力</view>
+      <view class="serif t-h1 mt-xs">大家一起给 TA 放一场群烟花</view>
+      <view class="t-sub c-soft mt-xs">建好后发到微信群，每人添一发固定烟花并留句话，最后合成一场专属烟花秀。</view>
+    </view>
+
+    <view class="paper-card post-box">
+      <input class="field mb" value="{{newHonoree}}" maxlength="20" placeholder="主角称呼（如：妈妈 / 林溪）" bindinput="onNewHonoree" />
+      <input class="field mb" value="{{newOccasion}}" maxlength="30" placeholder="节日或主题（如：生日快乐）" bindinput="onNewOccasion" />
+      <view class="seal-btn" bindtap="onCreateWall">创建群祝福墙</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="paper-card wall-head">
+      <view class="t-sub c-ochre">{{readOnly ? '示例祝福墙（仅浏览）' : '亲友祝福墙 · 群烟花接力'}}</view>
+      <view class="serif t-h1 mt-xs">给 {{honoree}} · {{occasion}}</view>
+      <view wx:if="{{fireworkCount > 0}}" class="t-sub c-soft mt-xs">已接力 {{fireworkCount}} 发烟花</view>
+
+      <view class="head-btns mt">
+        <view wx:if="{{fireworkCount > 0}}" class="seal-btn" bindtap="onLaunchGroupShow">一起放这场群烟花（{{fireworkCount}} 发）</view>
+        <button wx:if="{{!readOnly}}" class="{{fireworkCount > 0 ? 'ghost-btn' : 'seal-btn'}}" open-type="share">发到群里，邀大家添一发</button>
+        <view wx:else class="seal-btn" bindtap="onSwitchCreate">发起我的群祝福墙</view>
+      </view>
+    </view>
+
+    <view wx:if="{{!readOnly}}" class="paper-card post-box">
+      <view class="t-sub c-soft mb-sm">挑一发要接力的烟花（固定模板，免打字也可直接发）</view>
+      <view class="fw-grid mb">
+        <view
+          wx:for="{{fireworks}}"
+          wx:key="key"
+          class="fw-chip {{selectedFwIdx === index ? 'fw-on' : ''}}"
+          data-idx="{{index}}"
+          bindtap="onPickFirework"
+        >{{item.label}}</view>
+      </view>
+      <input class="field mb" value="{{authorName}}" maxlength="20" placeholder="你的署名" bindinput="onAuthor" />
+      <textarea class="field-area mb" value="{{content}}" maxlength="180" placeholder="顺便写句祝福（选填）…" bindinput="onContent" />
+      <view class="seal-btn" bindtap="onPostNote">添一发烟花并贴上祝福</view>
+    </view>
+
+    <view class="notes-list">
+      <view wx:if="{{notes.length === 0}}" class="paper-card note-card">
+        <view class="t-sub c-soft">还没有人接力，来添第一发烟花吧。</view>
+      </view>
+      <view wx:for="{{notes}}" wx:key="id" class="paper-card note-card">
+        <view class="note-head">
+          <text class="t-sub c-ochre bold">{{item.authorName}}</text>
+          <text wx:if="{{item.hanabiItem && item.hanabiItem.label}}" class="fw-badge">烟花：{{item.hanabiItem.label}}</text>
+        </view>
+        <view class="t-body mt-xs">{{item.content}}</view>
+      </view>
+    </view>
+  </block>
+  <privacy-sheet />
+</view>

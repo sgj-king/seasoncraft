@@ -1,0 +1,72 @@
+<view class="night-page card-page {{themeClass}}">
+  <!-- 审核中 / 异常（拆封前不挂载原生 Canvas，避免原生层遮挡信封与弹窗） -->
+  <view wx:if="{{loadError || (auditStatus === 'pending' && !isOwner)}}" class="center-mask">
+    <view class="paper-card status-card">
+      <view class="serif t-h1">{{loadError ? '暂不可查看' : '内容安全审核中'}}</view>
+      <view class="t-sub c-soft mt-sm">{{loadError || '贺卡内容正在通过安全检测，稍后刷新即可拆封。'}}</view>
+      <view class="seal-btn mt-lg" bindtap="onGoHome">回首页看看</view>
+    </view>
+  </view>
+
+  <!-- 定时胶囊 -->
+  <view wx:elif="{{isLocked}}" class="center-mask">
+    <view class="paper-card env-card">
+      <view class="t-sub c-ochre">定时拆封</view>
+      <view class="serif t-h1 mt-xs">给 {{recipient}}</view>
+      <view class="countdown">{{countdownText}}</view>
+      <view class="t-sub c-soft">到点后可按开火漆，唤醒这场 3D 极光粒子祝福</view>
+      <view wx:if="{{isOwner}}" class="ghost-btn mt-lg" bindtap="onForcePreview">提前试拆（仅发送者可见）</view>
+    </view>
+  </view>
+
+  <!-- 待拆封 -->
+  <view wx:elif="{{!isUnsealed}}" class="center-mask">
+    <view class="paper-card env-card">
+      <view class="serif t-h1">给 {{recipient}}</view>
+      <view class="t-sub c-soft mt-xs">{{title}}</view>
+
+      <view
+        class="seal-trigger"
+        bindtouchstart="onHoldStart"
+        bindtouchend="onHoldEnd"
+        bindtouchcancel="onHoldEnd"
+      >
+        <view class="seal-ring" style="transform: scale({{1 + holdProgress * 0.16}});"></view>
+        <view class="seal-core"><text class="serif seal-char">{{sealChar}}</text></view>
+      </view>
+      <view class="t-sub c-ochre mt-sm">{{holdProgress > 0 ? '正在拆开…' : '长按火漆印章拆封'}}</view>
+    </view>
+  </view>
+
+  <!-- 已拆封：上方全屏 3D 极光星尘画布（含诗意排版）+ 下方无缝深空操作坞 -->
+  <view wx:else class="cinema-shell">
+    <canvas
+      id="cardCanvas"
+      type="2d"
+      class="cinema-canvas"
+      disable-scroll="true"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+    ></canvas>
+    <view class="cinema-dock">
+      <view class="media-strip">
+        <view class="zoom-group">
+          <view class="zoom-btn" bindtap="onZoomOut">－</view>
+          <view class="zoom-val" bindtap="onZoomReset">{{zoomPercent}}%</view>
+          <view class="zoom-btn" bindtap="onZoomIn">＋</view>
+        </view>
+        <image wx:if="{{photoUrl}}" class="mini-photo" src="{{photoUrl}}" mode="aspectFill" bindtap="onPreviewPhoto" />
+        <view wx:if="{{voiceUrl}}" class="voice-pill" bindtap="onToggleVoice">
+          <sc-icon name="{{isPlayingVoice ? 'pause' : 'play'}}" color="paper" size="{{24}}" />
+          <text class="voice-txt">{{isPlayingVoice ? '正在播放 TA 的语音…' : '听 TA 说的话'}} · {{voiceDuration || 5}}″</text>
+        </view>
+      </view>
+
+      <view class="cinema-actions">
+        <view class="cinema-btn-primary" bindtap="onMakeMine">我也做一张 3D 贺卡</view>
+        <view class="cinema-btn-ghost" bindtap="onSpark">星河散开</view>
+      </view>
+    </view>
+  </view>
+</view>

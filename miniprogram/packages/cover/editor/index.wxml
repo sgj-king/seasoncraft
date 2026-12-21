@@ -1,0 +1,148 @@
+<view class="paper-page editor-page {{themeClass}}">
+  <!-- 顶部模式切换 + 右上角更多选项 -->
+  <view class="top-bar">
+    <view class="seg mode-seg">
+      <view class="seg-item {{studioMode === 'cover' ? 'seg-active' : ''}}" data-mode="cover" bindtap="onSwitchMode">节日封面</view>
+      <view class="seg-item {{studioMode === 'pet' ? 'seg-active' : ''}}" data-mode="pet" bindtap="onSwitchMode">萌宠拜年</view>
+    </view>
+    <view class="more-btn" bindtap="onToggleOptions">{{showOptions ? '收起' : '更多'}}</view>
+  </view>
+
+  <!-- 收纳选项栏 -->
+  <view wx:if="{{showOptions}}" class="paper-card opt-bar">
+    <view class="opt-item" bindtap="onToggleSafeZone">
+      <text class="t-sub">{{showSafeZone ? '隐藏红包封盖预览' : '显示红包封盖预览'}}</text>
+    </view>
+    <view class="opt-divider"></view>
+    <view class="opt-item" bindtap="onToggleDecor">
+      <text class="t-sub">{{showDecor ? '切换纯净底图' : '开启边框文字'}}</text>
+    </view>
+  </view>
+
+  <!-- 上半屏：957×1278 等比预览舞台（传照片后可直接手指拖动微调） -->
+  <view class="stage-box">
+    <view
+      class="canvas-frame"
+      bindtouchstart="onStageTouchStart"
+      bindtouchmove="onStageTouchMove"
+    >
+      <canvas id="coverCanvas" type="2d" class="cover-canvas"></canvas>
+    </view>
+    <view wx:if="{{photoPath}}" class="t-sub c-soft drag-hint">手指在画面上拖动，可调整照片位置</view>
+  </view>
+
+  <!-- 宠物传照后的多场景对比条 -->
+  <view wx:if="{{studioMode === 'pet' && photoPath}}" class="paper-card compare-card">
+    <view class="row-between">
+      <text class="t-sub bold">换套衣服对比看看</text>
+      <text wx:if="{{petCompareCount < 6}}" class="t-sub c-red" bindtap="onUnlockMorePetScenes">再换 3 套</text>
+    </view>
+    <view class="compare-grid">
+      <view
+        wx:for="{{petCompareList}}"
+        wx:key="key"
+        class="compare-tile {{petThemeKey === item.key ? 'compare-on' : ''}}"
+        style="background-color: {{item.top}};"
+        data-key="{{item.key}}"
+        bindtap="onSelectTheme"
+      >
+        <text class="compare-name">{{item.name}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 样式缩略卡横滑 -->
+  <scroll-view
+    scroll-x
+    class="theme-scroll"
+    scroll-left="{{themeScrollLeft}}"
+    scroll-with-animation
+    show-scrollbar="{{false}}"
+  >
+    <view class="theme-row">
+      <view
+        wx:for="{{studioMode === 'pet' ? petThemes : coverThemes}}"
+        wx:key="key"
+        id="theme-{{item.key}}"
+        class="theme-card {{(studioMode === 'pet' ? petThemeKey : coverThemeKey) === item.key ? 'theme-on' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onSelectTheme"
+      >
+        <image
+          wx:if="{{item.thumbImage}}"
+          class="theme-thumb"
+          src="{{apiBase}}{{item.thumbImage}}"
+          mode="aspectFill"
+          lazy-load
+        />
+        <view wx:else class="theme-swatch" style="background-color: {{item.top}}; border-color: {{item.accent}};"></view>
+        <text class="theme-name">{{item.name}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 破框挂件与边框装饰条（方案 B 双层挂件 + 方案 A 通用包边框） -->
+  <view class="pendant-bar">
+    <scroll-view scroll-x class="pendant-scroll" show-scrollbar="{{false}}">
+      <view class="pendant-row">
+        <view
+          wx:for="{{pendantPresets}}"
+          wx:key="key"
+          class="pendant-chip {{pendantKey === item.key ? 'pendant-on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSelectPendant"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+    <view wx:if="{{activePendantUrl}}" class="pendant-dl" bindtap="onSavePendant">
+      {{pendantSaving ? '保存中…' : '存透明挂件'}}
+    </view>
+  </view>
+
+  <!-- 极简控件：传照片 + 写一句话 + 原画/题字切换 -->
+  <view class="paper-card ctrl-card">
+    <view class="ctrl-row">
+      <view class="ghost-btn photo-btn" bindtap="onChoosePhoto">
+        <sc-icon name="image" color="ink" size="{{28}}" />
+        <text class="btn-gap">{{photoPath ? '换一张照片' : (studioMode === 'pet' ? '上传爱宠照片' : '换成我的照片')}}</text>
+      </view>
+      <view wx:if="{{photoPath}}" class="ghost-btn rm-btn" bindtap="onClearPhoto">移除</view>
+    </view>
+
+    <view wx:if="{{studioMode === 'pet'}}" class="ctrl-inputs">
+      <input class="field pet-name-in" value="{{petName}}" maxlength="8" placeholder="爱宠名字" bindinput="onPetNameInput" />
+      <input class="field flex-1" value="{{petSlogan}}" maxlength="12" placeholder="写一句拜年话（≤12字）" bindinput="onHeadlineInput" />
+    </view>
+    <input wx:else class="field" value="{{headline}}" maxlength="10" placeholder="写一句话（≤10字，输入自动叠加到画面）" bindinput="onHeadlineInput" />
+
+    <view class="clean-row" bindtap="onToggleDecor">
+      <text class="t-sub c-soft">{{showDecor ? '已叠加题字与边框' : '当前为纯净原画（无遮挡）'}}</text>
+      <text class="t-sub c-ochre">{{showDecor ? '切回纯净原画' : '叠加题字与印章'}}</text>
+    </view>
+
+    <!-- 激励视频卡点 2：去掉右下角小印章 -->
+    <view wx:if="{{!cleanCoverUnlocked}}" class="clean-row" bindtap="onUnlockCleanCover">
+      <text class="t-sub c-soft">右下角带“岁时集”小印章</text>
+      <text class="t-sub c-red">去掉右下角小印章</text>
+    </view>
+  </view>
+
+  <view class="ai-footnote">素材由 AI 辅助生成 · 支持保存 957×1278 纯净底图与 1053×1746 透明破框挂件</view>
+
+  <!-- 底部固定主操作栏 -->
+  <view class="bottom-fixed">
+    <view class="flex-1">
+      <seal-button
+        label="保存到相册"
+        loadingLabel="正在保存…"
+        doneLabel="已保存"
+        status="{{exportStatus}}"
+        tint="vermilion"
+        bind:action="onSaveCover"
+      />
+    </view>
+    <button class="ghost-btn share-side" open-type="share">发给朋友</button>
+  </view>
+
+  <privacy-sheet />
+</view>

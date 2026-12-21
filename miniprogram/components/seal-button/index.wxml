@@ -1,0 +1,6 @@
+<view
+  class="sb-wrap sb-{{tint}} {{status === 'loading' || disabled ? 'sb-busy' : ''}}"
+  bindtap="onTap"
+>
+  <text class="sb-text">{{status === 'loading' ? loadingLabel : (status === 'done' ? doneLabel : label)}}</text>
+</view>

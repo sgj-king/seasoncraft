@@ -1,0 +1,3 @@
+<view class="pc-box {{padded ? 'pc-pad' : ''}} {{night ? 'pc-night' : ''}}">
+  <slot />
+</view>

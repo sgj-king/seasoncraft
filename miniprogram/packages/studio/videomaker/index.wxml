@@ -1,0 +1,37 @@
+<view class="paper-page video-page {{themeClass}}">
+  <view class="stage-wrap">
+    <canvas id="videoCanvas" type="2d" class="video-canvas" bindtap="onTogglePlay"></canvas>
+    <view class="t-sub c-soft mt-xs">点击画面可{{playing ? '暂停' : '继续'}}运镜 · 已选 {{photos.length}} / 6 张照片</view>
+  </view>
+
+  <view class="paper-card block-card">
+    <view class="serif t-h2">{{titleZh}}</view>
+    <view wx:if="{{storyboard}}" class="t-sub c-soft">{{storyboard}}</view>
+
+    <view class="seg">
+      <view class="seg-item {{rhythm === 'cinematic' ? 'seg-active' : ''}}" data-v="cinematic" bindtap="onRhythm">胶片慢镜</view>
+      <view class="seg-item {{rhythm === 'beat' ? 'seg-active' : ''}}" data-v="beat" bindtap="onRhythm">轻快卡点</view>
+    </view>
+
+    <view class="ctrl-row">
+      <view class="ghost-btn flex-1" bindtap="onAddPhotos">
+        <sc-icon name="image" color="ink" size="{{26}}" />
+        <text class="gap-l">{{photos.length >= 6 ? '已满 6 张照片' : '添加照片（最多 6 张）'}}</text>
+      </view>
+      <view wx:if="{{photos.length > 0}}" class="ghost-btn rm-btn" bindtap="onClearPhotos">清空</view>
+    </view>
+
+    <input class="field" value="{{subtitle}}" maxlength="16" placeholder="影集落版字幕（≤16字）" bindinput="onSubtitle" />
+  </view>
+
+  <seal-button
+    label="保存当前高光封面帧"
+    loadingLabel="正在保存…"
+    doneLabel="已保存封面帧"
+    status="{{saveStatus}}"
+    tint="vermilion"
+    bind:action="onExportFrame"
+  />
+  <view class="t-sub c-soft foot-note">小程序内提供实时动效预览与高清封面帧保存（不生成本地 MP4 文件）</view>
+  <privacy-sheet />
+</view>

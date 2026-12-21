@@ -1,0 +1,66 @@
+<view class="paper-page hub-page {{themeClass}}">
+  <view class="hub-head">
+    <view class="serif t-h1">岁时创意工坊</view>
+    <view class="t-sub c-soft mt-xs">3D 粒子 · 节日海报 · 动效影集 · 文案本 · PPT 灵感 · 摇签</view>
+  </view>
+
+  <!-- 6 大创作工具入口 -->
+  <view class="tool-grid">
+    <view
+      wx:for="{{tools}}"
+      wx:key="key"
+      class="paper-card tool-card"
+      data-url="{{item.url}}"
+      bindtap="onOpenTool"
+    >
+      <view class="serif t-h2">{{item.name}}</view>
+      <view class="t-sub c-soft mt-xs">{{item.desc}}</view>
+    </view>
+  </view>
+
+  <!-- 250 套全模态模板库 -->
+  <view class="paper-card lib-card">
+    <view class="serif t-h2">250 套节日模板库</view>
+    <scroll-view scroll-x class="chip-scroll" show-scrollbar="{{false}}">
+      <view class="chip-row">
+        <view
+          wx:for="{{formatTabs}}"
+          wx:key="key"
+          class="chip {{activeFormat === item.key ? 'chip-on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSelectFormat"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <scroll-view scroll-x class="chip-scroll" show-scrollbar="{{false}}">
+      <view class="chip-row">
+        <view
+          wx:for="{{holidays}}"
+          wx:key="id"
+          class="chip {{activeHoliday === item.id ? 'chip-on' : ''}}"
+          data-key="{{item.id}}"
+          bindtap="onSelectHoliday"
+        >{{item.zh}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="res-list">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="res-row"
+        data-id="{{item.id}}"
+        bindtap="onOpenResource"
+      >
+        <view class="res-main">
+          <view class="t-body res-title">{{item.titleZh}}</view>
+          <view class="t-sub c-soft res-desc">{{item.descZh}}</view>
+        </view>
+        <text class="res-tag">{{item.holidayLabel || '节日'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <privacy-sheet />
+</view>

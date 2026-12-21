@@ -1,0 +1,20 @@
+.lucky-page { display: flex; flex-direction: column; gap: 20rpx; }
+.block-card { padding: 26rpx; display: flex; flex-direction: column; gap: 12rpx; }
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+
+.fortune-card {
+  padding: 36rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.fortune-zh { line-height: 1.65; }
+.mt-xs { margin-top: 8rpx; }
+.mt-sm { margin-top: 14rpx; }
+.mt-lg { margin-top: 26rpx; width: 100%; }
+.full-w { width: 100%; }
+.btn-row { display: flex; gap: 14rpx; }
+.flex-1 { flex: 1; }
+.copy-btn { width: 196rpx; flex-shrink: 0; }

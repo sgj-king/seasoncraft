@@ -1,0 +1,150 @@
+<view class="night-page hanabi-page {{themeClass}}">
+  <image class="hanabi-bg-img" src="{{backdropImage}}" mode="aspectFill" />
+  <view class="hanabi-vignette"></view>
+  <canvas id="hanabiCanvas" type="2d" class="hanabi-canvas" bindtap="onSkyTap"></canvas>
+
+  <view wx:if="{{gestureHint}}" class="gesture-banner">{{gestureHint}}</view>
+
+  <!-- 接收方纯净观赏态：播放完后升起宣纸回赠卡 -->
+  <view wx:if="{{isSharedView && showSharedReplyCard}}" class="shared-sheet">
+    <view class="paper-card shared-card">
+      <view class="shared-head">
+        <text class="serif t-h2">{{sharedFrom}} 给你放了一场烟花</text>
+        <text class="t-sub c-ochre" bindtap="onReplayShared">再看一遍</text>
+      </view>
+      <view class="shared-actions">
+        <view class="seal-btn flex-1" bindtap="onSendAsGift">回一场给 TA</view>
+        <view class="ghost-btn home-btn" bindtap="onGoHome">我也做一份</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 创作态：极简实底控制台（默认收起仅占底部 ~18%） -->
+  <view wx:elif="{{!isSharedView}}" class="dock-solid">
+    <!-- 展开抽屉：自定义编排 -->
+    <view wx:if="{{expanded}}" class="expand-drawer">
+      <view class="drawer-row">
+        <view class="bd-tabs">
+          <view
+            wx:for="{{backdrops}}"
+            wx:key="key"
+            class="n-chip {{backdropIdx === index ? 'n-chip-on' : ''}}"
+            data-idx="{{index}}"
+            bindtap="onSelectBackdrop"
+          >{{item.name}}</view>
+        </view>
+        <view class="bd-tabs">
+          <view class="n-chip {{gestureEnabled ? 'n-chip-accent' : ''}}" bindtap="onToggleGesture">
+            {{gestureEnabled ? '关闭举手放烟花' : '试试举手放烟花'}}
+          </view>
+          <view class="n-chip" bindtap="onFinale">齐放</view>
+        </view>
+      </view>
+
+      <view class="drawer-row">
+        <view class="bd-tabs">
+          <view class="n-chip {{fireMode === 'shell' ? 'n-chip-on' : ''}}" data-m="shell" bindtap="onSwitchMode">传统弹种</view>
+          <view class="n-chip {{fireMode === 'template' ? 'n-chip-on' : ''}}" data-m="template" bindtap="onSwitchMode">祝福图词</view>
+        </view>
+        <view class="n-chip n-chip-accent" bindtap="onAddToShow">+ 加入编排 ({{customShow.length}}/8)</view>
+      </view>
+
+      <!-- 自定义队列 -->
+      <view wx:if="{{customShow.length > 0}}" class="queue-row">
+        <scroll-view scroll-x class="h-scroll" enhanced show-scrollbar="{{false}}">
+          <view class="chip-line">
+            <view
+              wx:for="{{customShow}}"
+              wx:key="uid"
+              class="n-chip n-chip-on"
+              data-idx="{{index}}"
+              bindtap="onRemoveFromShow"
+            >{{index + 1}}. {{item.label}} ×</view>
+          </view>
+        </scroll-view>
+        <view class="n-chip n-chip-accent" bindtap="onPlayMyShow">预览</view>
+      </view>
+
+      <!-- 弹种 / 模板横滑 -->
+      <block wx:if="{{fireMode === 'template'}}">
+        <scroll-view scroll-x class="h-scroll" enhanced show-scrollbar="{{false}}">
+          <view class="chip-line">
+            <view
+              wx:for="{{categories}}"
+              wx:key="id"
+              class="n-chip {{activeCategory === item.id ? 'n-chip-on' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="onSelectCategory"
+            >{{item.name}}</view>
+          </view>
+        </scroll-view>
+        <scroll-view scroll-x class="h-scroll" enhanced show-scrollbar="{{false}}">
+          <view class="chip-line">
+            <view
+              wx:for="{{filteredTemplates}}"
+              wx:key="id"
+              class="n-chip {{activeTemplateId === item.id ? 'n-chip-on' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="onSelectTemplate"
+            >{{item.name}}</view>
+          </view>
+        </scroll-view>
+      </block>
+      <block wx:else>
+        <scroll-view scroll-x class="h-scroll" enhanced show-scrollbar="{{false}}">
+          <view class="chip-line">
+            <view
+              wx:for="{{shellTypes}}"
+              wx:key="key"
+              class="n-chip {{shellType === item.key ? 'n-chip-on' : ''}}"
+              data-key="{{item.key}}"
+              bindtap="onSelectShell"
+            >{{item.name}} · {{item.sub}}</view>
+          </view>
+        </scroll-view>
+      </block>
+
+      <!-- 配色 -->
+      <scroll-view scroll-x class="h-scroll" enhanced show-scrollbar="{{false}}">
+        <view class="chip-line">
+          <view
+            wx:for="{{palettes}}"
+            wx:key="key"
+            class="n-chip {{paletteKey === item.key ? 'n-chip-on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelectPalette"
+          >
+            <view class="pal-dot" style="background-color: {{item.colors[0]}};"></view>
+            <text>{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 默认收起条：6 套成套编排 + 送给 TA -->
+    <view class="compact-bar">
+      <view class="compact-top">
+        <text class="compact-label">点击夜空任意处放烟花 · {{backdropName}}</text>
+        <text class="compact-toggle" bindtap="onToggleExpand">{{expanded ? '收起自定义' : '自定义编排'}}</text>
+      </view>
+      <view class="compact-main">
+        <scroll-view scroll-x class="preset-scroll" enhanced show-scrollbar="{{false}}">
+          <view class="chip-line">
+            <view
+              wx:for="{{presets}}"
+              wx:key="key"
+              class="preset-pill {{activePresetKey === item.key ? 'preset-pill-on' : ''}}"
+              data-key="{{item.key}}"
+              bindtap="onSelectPreset"
+            >
+              <text class="p-name">{{item.name}}</text>
+              <text wx:if="{{item.isLimited}}" class="p-lim">限定</text>
+            </view>
+          </view>
+        </scroll-view>
+        <view class="seal-btn send-cta" bindtap="onSendAsGift">送给 TA</view>
+      </view>
+    </view>
+  </view>
+  <privacy-sheet />
+</view>

@@ -1,0 +1,32 @@
+.text-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.block-card {
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.btn-row { display: flex; gap: 14rpx; }
+.flex-1 { flex: 1; }
+.save-btn { width: 210rpx; flex-shrink: 0; }
+
+.saved-item {
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.saved-txt { white-space: pre-line; }
+
+.saved-ops {
+  display: flex;
+  gap: 28rpx;
+  justify-content: flex-end;
+}

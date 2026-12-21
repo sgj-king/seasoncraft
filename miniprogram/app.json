@@ -1,63 +1,93 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/studio/index",
-    "pages/relay/index",
-    "pages/redpacket/index",
-    "pages/profile/index",
-    "pages/card/index",
-    "pages/lucky/index",
-    "pages/wall/index",
-    "pages/textstudio/index",
-    "pages/poster/index",
-    "pages/pptviewer/index",
-    "pages/videomaker/index",
-    "pages/webgl3d/index",
-    "pages/hanabi/index"
+    "pages/cover-entry/index",
+    "pages/mine/index"
   ],
+  "subpackages": [
+    {
+      "root": "packages/gift",
+      "name": "gift",
+      "pages": [
+        "compose/index",
+        "open/index",
+        "hanabi/index"
+      ]
+    },
+    {
+      "root": "packages/cover",
+      "name": "cover",
+      "pages": [
+        "editor/index"
+      ]
+    },
+    {
+      "root": "packages/together",
+      "name": "together",
+      "pages": [
+        "relay/index",
+        "wall/index"
+      ]
+    },
+    {
+      "root": "packages/studio",
+      "name": "studio",
+      "pages": [
+        "hub/index",
+        "particles/index",
+        "card/index",
+        "poster/index",
+        "videomaker/index",
+        "textstudio/index",
+        "pptviewer/index",
+        "lucky/index"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["gift"]
+    },
+    "pages/cover-entry/index": {
+      "network": "all",
+      "packages": ["cover"]
+    }
+  },
   "window": {
-    "navigationBarBackgroundColor": "#07080F",
-    "navigationBarTitleText": "岁时集 · 佳节雅集",
+    "navigationBarBackgroundColor": "#110E0C",
+    "navigationBarTitleText": "岁时集",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#07080F",
+    "backgroundColor": "#110E0C",
     "backgroundTextStyle": "light"
   },
   "tabBar": {
-    "color": "#7E8398",
-    "selectedColor": "#E8CA8C",
-    "backgroundColor": "#0B0C14",
+    "color": "#9C8E7D",
+    "selectedColor": "#E0B873",
+    "backgroundColor": "#15110E",
     "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "岁时雅集"
+        "text": "过节"
       },
       {
-        "pagePath": "pages/studio/index",
-        "text": "星灯寄语"
+        "pagePath": "pages/cover-entry/index",
+        "text": "封面"
       },
       {
-        "pagePath": "pages/relay/index",
-        "text": "两心同帧"
-      },
-      {
-        "pagePath": "pages/redpacket/index",
-        "text": "锦鲤封红"
-      },
-      {
-        "pagePath": "pages/profile/index",
-        "text": "岁时记"
+        "pagePath": "pages/mine/index",
+        "text": "我的"
       }
     ]
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
+  "__usePrivacyCheck__": true,
   "usingComponents": {
-    "glass-action-button": "/components/liquid-glass/glass-action-button/index"
-  },
-  "permission": {
-    "scope.camera": {
-      "desc": "用于 3D 粒子工坊实时隔空手势识别（握拳合拢、张手散开、手势旋转与远近缩放）"
-    }
+    "seal-button": "/components/seal-button/index",
+    "paper-card": "/components/paper-card/index",
+    "sc-icon": "/components/icon/index",
+    "privacy-sheet": "/components/privacy-sheet/index"
   }
 }

@@ -1,0 +1,106 @@
+<view class="paper-page entry-page {{themeClass}}">
+  <view class="entry-head">
+    <view class="serif t-h1">2027 新年红包封面</view>
+    <view class="t-sub c-soft mt-xs">20 款 957×1278 全幅高清模板 · 点选即预览、可换照片或直接保存</view>
+  </view>
+
+  <!-- 可选：企业自有官方微信红包封面免费领取福利位（未配置自动隐藏） -->
+  <view wx:if="{{officialCoverUrl}}" class="paper-card block-card" bindtap="onClaimOfficialCover">
+    <view class="row-between">
+      <view>
+        <view class="serif t-h2 c-ochre">岁时集官方微信红包封面</view>
+        <view class="t-sub c-soft">节日限量免费领取，直接收入微信红包</view>
+      </view>
+      <view class="entry-go">免费领取</view>
+    </view>
+  </view>
+
+  <!-- 20 款高清新年封面画廊 -->
+  <view class="paper-card block-card">
+    <view class="row-between">
+      <view>
+        <view class="serif t-h2">新年典藏封面</view>
+        <view class="t-sub c-soft">点选高清预览，支持叠加题字或换照</view>
+      </view>
+      <view class="entry-go" data-mode="cover" bindtap="onOpenCoverEditor">去做一张</view>
+    </view>
+
+    <scroll-view scroll-x class="series-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="series-row">
+        <view
+          wx:for="{{seriesTabs}}"
+          wx:key="key"
+          class="series-chip {{activeSeries === item.key ? 'series-chip-on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSelectSeries"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="cover-grid">
+      <view
+        wx:for="{{visibleCovers}}"
+        wx:key="key"
+        class="cover-card"
+        style="background-color: {{item.mid}};"
+        data-mode="cover"
+        data-theme="{{item.key}}"
+        bindtap="onOpenCoverEditor"
+      >
+        <view class="cover-ratio">
+          <image
+            class="cover-img"
+            src="{{apiBase}}{{item.thumbImage}}"
+            mode="aspectFill"
+            lazy-load
+          />
+          <view wx:if="{{item.badge}}" class="cover-badge">{{item.badge}}</view>
+          <view class="cover-scrim">
+            <text class="serif cover-name">{{item.name}}</text>
+            <text class="cover-tag">{{item.tag}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 萌宠拜年主卡 -->
+  <view class="paper-card block-card">
+    <view class="row-between">
+      <view>
+        <view class="serif t-h2">萌宠拜年</view>
+        <view class="t-sub c-soft">上传爱宠照片，一键对比多套新年场景</view>
+      </view>
+      <view class="entry-go" data-mode="pet" bindtap="onOpenCoverEditor">传宠照试试</view>
+    </view>
+
+    <scroll-view scroll-x class="swatch-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="swatch-row">
+        <view
+          wx:for="{{pets}}"
+          wx:key="key"
+          class="pet-tile"
+          style="background-color: {{item.bg}};"
+          data-mode="pet"
+          data-theme="{{item.key}}"
+          bindtap="onOpenCoverEditor"
+        >
+          <image
+            class="pet-img"
+            src="{{apiBase}}{{item.thumbImage}}"
+            mode="aspectFill"
+            lazy-load
+          />
+          <view class="cover-scrim">
+            <text class="serif cover-name">{{item.name}}</text>
+            <text class="cover-tag">{{item.tag}}</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="ai-footnote">封面模板素材由 AI 辅助生成 · 点选可预览红包封盖效果与保存原图</view>
+
+  <privacy-sheet />
+</view>

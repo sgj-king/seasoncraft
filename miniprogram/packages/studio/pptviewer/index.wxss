@@ -1,0 +1,23 @@
+.ppt-page { display: flex; flex-direction: column; gap: 20rpx; }
+.block-card { padding: 24rpx; display: flex; flex-direction: column; gap: 16rpx; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
+.slide-swiper { width: 100%; height: 390rpx; }
+
+.slide-frame {
+  height: 100%;
+  padding: 32rpx 28rpx;
+  border-radius: 12rpx;
+  background-color: var(--paper-deep);
+  border: 1rpx solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16rpx;
+}
+
+.slide-kicker { font-size: 21rpx; color: var(--ochre); letter-spacing: 2rpx; }
+.slide-head { color: var(--ink); }
+.slide-body { line-height: 1.65; }
+.btn-row { display: flex; gap: 14rpx; }
+.flex-1 { flex: 1; }
+.fav-btn { width: 160rpx; flex-shrink: 0; }

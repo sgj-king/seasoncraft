@@ -1,0 +1,288 @@
+.compose-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background-color: var(--line);
+}
+
+.dot-on {
+  background-color: var(--vermilion);
+}
+
+.step-txt {
+  margin-left: 8rpx;
+}
+
+.step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22rpx;
+}
+
+.step-title {
+  margin-top: 4rpx;
+}
+
+.block-card {
+  padding: 28rpx;
+}
+
+.fld-lbl {
+  font-size: 24rpx;
+  color: var(--ink-soft);
+  margin-bottom: 12rpx;
+}
+
+.mt { margin-top: 22rpx; }
+.mt-sm { margin-top: 14rpx; }
+.mt-xs { margin-top: 6rpx; }
+.bold { font-weight: 600; }
+
+.rel-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.rel-chip {
+  padding: 14rpx 28rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid var(--line);
+  background-color: var(--paper-deep);
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.rel-on {
+  background-color: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #FAF4E8;
+  font-weight: 600;
+}
+
+.note-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16rpx;
+}
+
+.help-write {
+  font-size: 26rpx;
+  color: var(--ochre);
+  font-weight: 600;
+  padding: 8rpx 4rpx;
+}
+
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.row-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.voice-row {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+
+.voice-hold {
+  flex: 1;
+}
+
+.voice-rec {
+  background-color: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #FAF4E8;
+}
+
+.voice-mini {
+  width: 112rpx;
+  flex-shrink: 0;
+  padding: 0 12rpx;
+}
+
+.gift-photo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.gift-photo-thumb {
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 10rpx;
+  border: 1rpx solid var(--line);
+  flex-shrink: 0;
+}
+
+.preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 20rpx;
+}
+
+.preset-item {
+  width: calc(50% - 7rpx);
+  padding: 20rpx;
+  border-radius: 10rpx;
+  border: 1rpx solid var(--line);
+  background-color: var(--paper-deep);
+}
+
+.preset-on {
+  border-color: var(--vermilion);
+  background-color: var(--paper-card);
+}
+
+.preset-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.limit-tag {
+  font-size: 20rpx;
+  color: var(--ochre);
+  border: 1rpx solid var(--line);
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+}
+
+.preset-sub {
+  margin-top: 6rpx;
+}
+
+.perk-box {
+  padding: 20rpx;
+  border-radius: 10rpx;
+  background-color: var(--paper-deep);
+  border: 1rpx solid var(--line);
+}
+
+.perk-btn {
+  padding: 12rpx 24rpx;
+  border-radius: 8rpx;
+  background-color: var(--vermilion);
+  color: #FAF4E8;
+  font-size: 24rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.sign-preview {
+  padding: 20rpx;
+  border-radius: 10rpx;
+  background-color: var(--paper-deep);
+}
+
+.capsule-row {
+  display: flex;
+  gap: 14rpx;
+}
+
+.picker-box {
+  padding: 16rpx 24rpx;
+  background-color: var(--paper-deep);
+  border: 1rpx solid var(--line);
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.envelope-preview {
+  padding: 36rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.env-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.env-msg {
+  line-height: 1.7;
+  padding: 12rpx 0;
+}
+
+.env-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.env-tag {
+  font-size: 22rpx;
+  color: var(--ink-soft);
+  background-color: var(--paper-deep);
+  padding: 6rpx 16rpx;
+  border-radius: 6rpx;
+}
+
+.wax-mark {
+  align-self: center;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background-color: var(--vermilion);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8rpx;
+  box-shadow: 0 8rpx 20rpx -8rpx rgba(200, 66, 52, 0.6);
+}
+
+.wax-char {
+  font-size: 40rpx;
+  color: #FAF6EE;
+}
+
+.nav-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 8rpx;
+}
+
+.back-btn {
+  width: 200rpx;
+  flex-shrink: 0;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.publish-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}

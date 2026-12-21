@@ -1,0 +1,15 @@
+# Dependencies & logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Local secrets & runtime dev store / uploads / raw source assets
+backend/.env
+backend/data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+miniprogram/project.private.config.json
+*.exe
+*.winmd

@@ -1,0 +1,16 @@
+{
+  "version": "2027.1",
+  "festivals": [
+    { "key": "christmas", "name": "圣诞节", "date": "2026-12-25", "heroTitle": "今晚给 TA 放一场冬夜烟花", "heroSub": "写上名字，在 TA 手机里静静亮起", "presetKey": "cny_zero" },
+    { "key": "newyear", "name": "元旦", "date": "2027-01-01", "heroTitle": "跨年零点，给 TA 放一场烟花", "heroSub": "定好零点拆封，和在乎的人一起跨年", "presetKey": "newyear_count" },
+    { "key": "xiaonian", "name": "小年", "date": "2027-01-30", "heroTitle": "小年到了，给家里报个平安", "heroSub": "放一场烟花，顺便录一句贴心话", "presetKey": "cny_zero" },
+    { "key": "cny_eve", "name": "除夕", "date": "2027-02-05", "heroTitle": "今晚零点，给 TA 放一场烟花", "heroSub": "写上名字，零点准时在 TA 手机里炸开", "presetKey": "cny_zero" },
+    { "key": "cny", "name": "春节", "date": "2027-02-06", "heroTitle": "新年好，给亲友送一场烟花", "heroSub": "比起群发文字，发一份带声音的心意", "presetKey": "cny_zero" },
+    { "key": "valentine", "name": "情人节", "date": "2027-02-14", "heroTitle": "给喜欢的人放一场烟花", "heroSub": "把想说的话和名字，留在夜空里", "presetKey": "confess" },
+    { "key": "lantern", "name": "元宵节", "date": "2027-02-20", "heroTitle": "元宵夜，和老友云看一场烟花", "heroSub": "挑一组喜欢的烟花，发给想念的人", "presetKey": "cny_zero" },
+    { "key": "dragonboat", "name": "端午节", "date": "2027-06-09", "heroTitle": "端午安康，发一句实在问候", "heroSub": "顺便送上一场江畔烟花", "presetKey": "casual" },
+    { "key": "qixi", "name": "七夕", "date": "2027-08-08", "heroTitle": "七夕夜，给 TA 留一片灯火夜空", "heroSub": "写上名字，让烟花替你开口", "presetKey": "confess" },
+    { "key": "midautumn", "name": "中秋节", "date": "2027-09-15", "heroTitle": "中秋夜，给远方的人放一场烟花", "heroSub": "人不在身边，心意准时到", "presetKey": "midautumn" },
+    { "key": "national", "name": "国庆节", "date": "2027-10-01", "heroTitle": "假期快乐，给朋友放一场烟花", "heroSub": "一起看场跨江烟花，轻松过个节", "presetKey": "newyear_count" }
+  ]
+}

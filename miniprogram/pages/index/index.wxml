@@ -1,248 +1,108 @@
-<view class="page-shell {{themeMode}} theater-page">
-  <!-- 全屏沉浸式星图与节日环境粒子画布 -->
-  <canvas id="bgFireworks" type="2d" class="bg-canvas"></canvas>
-  <view class="aurora-orb aurora-orb-1"></view>
-  <view class="aurora-orb aurora-orb-2"></view>
+<view class="paper-page home-page {{themeClass}}">
+  <!-- 顶部极简日期与节日倒计时 -->
+  <view class="top-meta">
+    <text class="t-sub c-soft">{{fest.dateLabel}}</text>
+    <text class="t-sub c-ochre">{{fest.countdownText}}</text>
+  </view>
 
-  <view class="theater-layer">
-    <!-- 顶部极简日期 / 节气与氛围胶囊 -->
-    <view class="theater-top">
-      <view class="glass-pill date-pill" bindtap="onToggleStageMode">
-        <text class="dot-glow"></text>
-        <text>{{almanac.fullDate}} · {{almanac.solarTerm}}</text>
-      </view>
-      <view class="top-right-pills">
-        <view class="glass-pill icon-pill" bindtap="onSalvo">🎆</view>
-        <view class="glass-pill icon-pill" bindtap="onToggleTheme">{{themeMode === 'dark' ? '☀️' : '🌙'}}</view>
-      </view>
+  <!-- 首屏唯一主角：实景江畔烟花 Hero -->
+  <view class="paper-card hero-card">
+    <image class="hero-img" src="/assets/hero_river.jpg" mode="aspectFill" />
+    <view class="hero-scrim"></view>
+
+    <view class="hero-top-tag">
+      <text class="hero-tag-txt">实景江畔烟花</text>
     </view>
 
-    <!-- 视图切换：今日岁时签（可撕日历） vs 星图展厅 -->
-    <view class="mode-switch">
-      <view class="mode-tab {{stageMode === 'almanac' ? 'mode-tab-active' : ''}}" data-m="almanac" bindtap="onSwitchMode">今日岁时签</view>
-      <view class="mode-tab {{stageMode === 'gallery' ? 'mode-tab-active' : ''}}" data-m="gallery" bindtap="onSwitchMode">佳节精选</view>
+    <view class="hero-body">
+      <view class="serif t-h1 hero-title">{{fest.heroTitle}}</view>
+      <view class="t-sub hero-sub">{{fest.heroSub}}</view>
+      <view class="hero-actions">
+        <view class="seal-btn hero-cta" bindtap="onStartCompose">开始做</view>
+        <view class="hero-link" bindtap="onWatchHanabi">先去江边看烟花</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 两张次级宣纸卡片 -->
+  <view class="sub-grid">
+    <view class="paper-card sub-card" bindtap="onGoCover">
+      <view class="sub-head">
+        <sc-icon name="image" color="ochre" size="{{34}}" />
+        <sc-icon name="chevron" color="soft" size="{{28}}" />
+      </view>
+      <view class="serif t-h2 sub-title">换节日封面</view>
+      <view class="t-sub c-soft sub-desc">宠物也能拜年</view>
     </view>
 
-    <!-- 首屏沉浸式主舞台 -->
-    <view class="hero-stage">
-      <!-- 模式 A：今日岁时签（可撕日历卡片） -->
-      <view wx:if="{{stageMode === 'almanac'}}" class="glass-card almanac-card {{isTearing ? 'tear-away' : ''}}">
-        <view class="almanac-head">
-          <view>
-            <text class="almanac-month text-gold">{{almanac.year}} / {{almanac.monthStr}}</text>
-            <view class="almanac-weekday text-muted">{{almanac.weekday}} · 农历{{almanac.lunar}}</view>
-          </view>
-          <view class="almanac-badge">{{almanac.atmosphere.label}}</view>
-        </view>
-
-        <view class="almanac-day-wrap">
-          <text class="serif-title almanac-day">{{almanac.dayStr}}</text>
-          <view class="star-ring"></view>
-        </view>
-
-        <view class="almanac-poem">
-          <view class="serif-title poem-zh">“{{almanac.poemZh}}”</view>
-          <view class="text-muted poem-en">{{almanac.poemEn}}</view>
-        </view>
-
-        <view class="yiji-box">
-          <view class="yiji-row"><text class="yiji-tag yi">宜</text><text class="yiji-text">{{almanac.yi}}</text></view>
-          <view class="yiji-row"><text class="yiji-tag ji">忌</text><text class="yiji-text">{{almanac.ji}}</text></view>
-        </view>
-
-        <view class="tear-line">
-          <view class="tear-notch left"></view>
-          <view class="tear-dashes"></view>
-          <view class="tear-notch right"></view>
-        </view>
-
-        <view class="almanac-actions">
-          <view class="glass-pill tear-btn" bindtap="onTearPage">✂️ 撕下今日签</view>
-          <view class="glass-btn-primary send-today-btn" bindtap="onSendToday">把今天送给 TA →</view>
-        </view>
+    <view class="paper-card sub-card" bindtap="onGoRelay">
+      <view class="sub-head">
+        <sc-icon name="stamp" color="ochre" size="{{34}}" />
+        <sc-icon name="chevron" color="soft" size="{{28}}" />
       </view>
+      <view class="serif t-h2 sub-title">两个人一起写</view>
+      <view class="t-sub c-soft sub-desc">你画一半，TA 画另一半</view>
+    </view>
 
-      <!-- 模式 B：暗夜剧场呼吸发光主展卡（精选粒子交互展厅） -->
-      <swiper
-        wx:else
-        class="gallery-swiper"
-        previous-margin="34rpx"
-        next-margin="34rpx"
-        circular="{{true}}"
-        bindchange="onSwiperChange"
+    <view class="paper-card sub-card" bindtap="onGoParticles">
+      <view class="sub-head">
+        <sc-icon name="firework" color="ochre" size="{{34}}" />
+        <sc-icon name="chevron" color="soft" size="{{28}}" />
+      </view>
+      <view class="serif t-h2 sub-title">3D 粒子贺卡</view>
+      <view class="t-sub c-soft sub-desc">隔空手势 · 照片与声纹</view>
+    </view>
+
+    <view class="paper-card sub-card" bindtap="onGoStudioHub">
+      <view class="sub-head">
+        <sc-icon name="spark" color="ochre" size="{{34}}" />
+        <sc-icon name="chevron" color="soft" size="{{28}}" />
+      </view>
+      <view class="serif t-h2 sub-title">创意工坊</view>
+      <view class="t-sub c-soft sub-desc">海报 · 影集 · 文案 · 摇签</view>
+    </view>
+  </view>
+
+  <!-- 可选：企业主体开启后的祝福墙入口 -->
+  <view wx:if="{{enableWall}}" class="paper-card wall-strip" bindtap="onGoWall">
+    <view>
+      <view class="serif t-h2">拉群一起写祝福</view>
+      <view class="t-sub c-soft">生日或过节发到群里，大家轮流写几句</view>
+    </view>
+    <sc-icon name="chevron" color="soft" size="{{30}}" />
+  </view>
+
+  <!-- 最近送出的礼盒（有数据时展示） -->
+  <view wx:if="{{recentGifts.length > 0}}" class="recent-section">
+    <view class="recent-head">
+      <text class="serif t-h2">最近的心意</text>
+      <text class="t-sub c-soft" bindtap="onGoMine">查看全部</text>
+    </view>
+    <view class="paper-card recent-list">
+      <view
+        wx:for="{{recentGifts}}"
+        wx:key="id"
+        class="recent-row {{index > 0 ? 'recent-border' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onOpenGift"
       >
-        <swiper-item wx:for="{{featuredHtml}}" wx:key="id" class="gallery-item">
-          <view class="glass-card exhibit-card {{currentSlide === index ? 'exhibit-active' : ''}}" bindtap="onUseResource" data-id="{{item.id}}">
-            <view class="exhibit-top">
-              <text class="exhibit-tag">{{item.tag}}</text>
-              <text class="text-gold exhibit-idx">0{{index + 1}} / 0{{featuredHtml.length}}</text>
-            </view>
-            <view class="exhibit-center">
-              <view class="exhibit-halo"></view>
-              <view class="serif-title exhibit-title">{{item.titleZh}}</view>
-              <view class="text-muted exhibit-desc">{{item.descZh}}</view>
-            </view>
-            <view class="exhibit-foot">
-              <text class="text-gold">点此进入火漆与声纹工坊定制</text>
-              <text class="text-gold">↗</text>
-            </view>
-          </view>
-        </swiper-item>
-      </swiper>
-    </view>
-
-    <!-- 悬浮磨砂创意玩法快捷条 -->
-    <view class="glass-card floating-dock">
-      <view class="dock-item" bindtap="goStudio">
-        <text class="dock-ico">🕯️</text>
-        <text class="dock-lbl">星灯寄语</text>
-      </view>
-      <view class="dock-item" bindtap="goRelay">
-        <text class="dock-ico">🎞️</text>
-        <text class="dock-lbl">两心同帧</text>
-      </view>
-      <view class="dock-item" bindtap="goRedPacket">
-        <text class="dock-ico">🧧</text>
-        <text class="dock-lbl">锦鲤封红</text>
-      </view>
-      <view class="dock-item" bindtap="goLucky">
-        <text class="dock-ico">🎋</text>
-        <text class="dock-lbl">佳节祈福</text>
-      </view>
-      <view class="dock-item" bindtap="goHanabi">
-        <text class="dock-ico">🎇</text>
-        <text class="dock-lbl">满城烟火</text>
-      </view>
-      <view class="dock-item" bindtap="goWall">
-        <text class="dock-ico">💌</text>
-        <text class="dock-lbl">万家寄福</text>
-      </view>
-    </view>
-
-    <!-- 全模态祝福资源库（文字 / 图片 / PPT / 视频 / HTML粒子交互 + 自由上传创作） -->
-    <view class="library-section">
-      <view class="lib-head">
-        <view>
-          <view class="serif-title lib-title">岁时礼遇库</view>
-          <view class="text-muted lib-sub">锦书祝词 · 丹青海报 · 华章礼册 · 贺岁短片 · 星灯贺卡</view>
+        <view class="recent-main">
+          <view class="t-body recent-to">给 {{item.to.name}}</view>
+          <view class="t-sub c-soft recent-msg">{{item.note.text}}</view>
         </view>
-        <view class="glass-pill upload-cta" bindtap="onFreeCreate">+ 传素材创作</view>
-      </view>
-
-      <!-- 搜索框 -->
-      <view class="search-wrap">
-        <input
-          class="glass-input search-input"
-          value="{{searchQuery}}"
-          placeholder="搜春节文案、生日PPT、圣诞海报、粒子烟花..."
-          bindinput="onSearchInput"
-        />
-      </view>
-
-      <!-- 5 大形态筛选胶囊 -->
-      <scroll-view scroll-x class="filter-scroll" show-scrollbar="{{false}}">
-        <view class="filter-row">
-          <view
-            wx:for="{{modalities}}"
-            wx:key="id"
-            class="glass-pill mod-chip {{activeFormat === item.id ? 'chip-active' : ''}}"
-            data-id="{{item.id}}"
-            bindtap="onSelectFormat"
-          >
-            {{item.label}}
-          </view>
-        </view>
-      </scroll-view>
-
-      <!-- 中美双文化节日横滑筛选 -->
-      <scroll-view scroll-x class="filter-scroll holiday-bar" show-scrollbar="{{false}}">
-        <view class="filter-row">
-          <view
-            wx:for="{{holidays}}"
-            wx:key="id"
-            class="glass-pill hol-chip {{activeHoliday === item.id ? 'chip-active' : ''}}"
-            data-id="{{item.id}}"
-            data-effect="{{item.effect}}"
-            data-theme="{{item.theme}}"
-            bindtap="onSelectHoliday"
-          >
-            {{item.zh}}
-          </view>
-        </view>
-      </scroll-view>
-
-      <view class="result-bar text-muted">
-        <text>共匹配 {{filteredResources.length}} 项精选模板</text>
-        <text wx:if="{{activeFormat !== 'all' || activeHoliday !== 'all' || searchQuery}}" class="text-gold" bindtap="onResetFilter">重置筛选</text>
-      </view>
-
-      <!-- 资源卡片列表 -->
-      <view class="res-list">
-        <view wx:for="{{filteredResources}}" wx:key="id" class="glass-card res-card">
-          <view class="res-top">
-            <view class="res-badges">
-              <text class="fmt-badge fmt-{{item.format}}">{{item.formatLabel}}</text>
-              <text class="hol-badge">{{item.holidayLabel}}</text>
-              <text class="tag-badge">{{item.tag}}</text>
-            </view>
-            <text class="fav-btn" data-id="{{item.id}}" bindtap="onToggleFav">
-              {{favMap[item.id] ? '★ 已藏' : '☆ 收藏'}}
-            </text>
-          </view>
-
-          <view class="serif-title res-title">{{item.titleZh}}</view>
-          <view class="text-muted res-desc">{{item.descZh}}</view>
-
-          <!-- 按形态呈现专属预览区 -->
-          <view wx:if="{{item.format === 'text'}}" class="preview-box text-preview">
-            <view class="preview-zh">{{item.sampleText}}</view>
-            <view wx:if="{{item.enText}}" class="preview-en text-muted">{{item.enText}}</view>
-          </view>
-
-          <view wx:elif="{{item.format === 'image'}}" class="preview-box visual-preview" style="background: linear-gradient(135deg, {{item.palette[0]}}, {{item.palette[1]}}33);">
-            <text class="vis-meta text-gold">{{item.meta}}</text>
-            <text class="vis-tip">支持上传个人照片嵌入画框二次创作</text>
-          </view>
-
-          <view wx:elif="{{item.format === 'ppt'}}" class="preview-box ppt-preview">
-            <text class="ppt-meta text-gold">{{item.meta}}</text>
-            <view class="ppt-outline text-muted">{{item.outline}}</view>
-          </view>
-
-          <view wx:elif="{{item.format === 'video'}}" class="preview-box vid-preview">
-            <text class="ppt-meta text-gold">{{item.meta}}</text>
-            <view class="ppt-outline text-muted">{{item.storyboard}}</view>
-          </view>
-
-          <view wx:else class="preview-box html-preview">
-            <text class="ppt-meta text-gold">✨ {{item.meta}}</text>
-          </view>
-
-          <!-- 按形态呈现操作按钮 -->
-          <view class="res-actions">
-            <block wx:if="{{item.format === 'text'}}">
-              <view class="glass-pill act-btn" data-id="{{item.id}}" bindtap="onCopyText">📋 复制文案</view>
-              <view class="glass-btn-primary act-btn" data-id="{{item.id}}" bindtap="onUseResource">✍️ 进入文案工坊</view>
-            </block>
-            <block wx:elif="{{item.format === 'image'}}">
-              <view class="glass-pill act-btn" data-id="{{item.id}}" bindtap="onUseResource">🖼️ 打开海报工坊</view>
-              <view class="glass-btn-primary act-btn" data-id="{{item.id}}" bindtap="onUploadWithTemplate">📷 传照片二创</view>
-            </block>
-            <block wx:elif="{{item.format === 'ppt'}}">
-              <view class="glass-pill act-btn" data-id="{{item.id}}" bindtap="onCopyPptLink">🔗 复制下载链</view>
-              <view class="glass-btn-primary act-btn" data-id="{{item.id}}" bindtap="onUseResource">📊 逐页预览 PPT</view>
-            </block>
-            <block wx:elif="{{item.format === 'video'}}">
-              <view class="glass-pill act-btn" data-id="{{item.id}}" bindtap="onUseResource">🎬 打开视频工坊</view>
-              <view class="glass-btn-primary act-btn" data-id="{{item.id}}" bindtap="onUploadWithTemplate">📷 传图做同款</view>
-            </block>
-            <block wx:else>
-              <view class="glass-pill act-btn" data-id="{{item.id}}" bindtap="onQuickPreviewHtml">🎆 全屏预览</view>
-              <view class="glass-btn-primary act-btn" data-id="{{item.id}}" bindtap="onUseResource">✨ 定制同款粒子</view>
-            </block>
-          </view>
+        <view class="recent-right">
+          <text class="t-sub c-ochre">{{item.viewCount || 0}} 次拆封</text>
+          <sc-icon name="chevron" color="soft" size="{{26}}" />
         </view>
       </view>
     </view>
   </view>
+
+  <!-- 无记录时的克制示例入口 -->
+  <view wx:else class="demo-bar" bindtap="onOpenDemo">
+    <text class="t-sub c-soft">还没做过？点这里拆一封示例礼盒看看</text>
+    <sc-icon name="chevron" color="soft" size="{{26}}" />
+  </view>
+
+  <privacy-sheet />
 </view>

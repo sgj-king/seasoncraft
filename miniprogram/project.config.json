@@ -1,7 +1,11 @@
 {
   "description": "岁时集 · SeasonCraft 微信小程序",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "type": "suffix", "value": ".exe" },
+      { "type": "suffix", "value": ".winmd" },
+      { "type": "suffix", "value": ".md" }
+    ],
     "include": []
   },
   "setting": {

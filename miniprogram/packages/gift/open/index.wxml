@@ -1,0 +1,97 @@
+<view class="night-page open-page {{themeClass}}" bindtap="onTapSky">
+  <!-- 实景江景 + 烟花画布 -->
+  <image class="bg-img" src="{{backdropImage}}" mode="aspectFill" />
+  <view class="bg-scrim"></view>
+  <canvas id="openHanabiCanvas" type="2d" class="bg-canvas"></canvas>
+
+  <!-- 状态 0：审核中 / 错误 -->
+  <view wx:if="{{loadError || (auditStatus === 'pending' && !isOwner)}}" class="center-mask" catchtap="noop">
+    <view class="paper-card status-card">
+      <view class="serif t-h1">{{loadError ? '暂不可查看' : '内容安全审核中'}}</view>
+      <view class="t-sub c-soft mt-sm">
+        {{loadError || '礼盒里的内容正在通过安全检测，稍后刷新即可拆封。'}}
+      </view>
+      <view class="seal-btn mt-lg" bindtap="onGoHome">回首页看看</view>
+    </view>
+  </view>
+
+  <!-- 状态 1：定时拆封倒计时 -->
+  <view wx:elif="{{isLocked}}" class="center-mask" catchtap="noop">
+    <view class="paper-card env-card">
+      <view class="t-sub c-ochre">定时拆封</view>
+      <view class="serif t-h1 mt-xs">给 {{toName}}</view>
+      <view class="countdown">{{countdownText}}</view>
+      <view class="t-sub c-soft">到点后即可按开火漆，看这场专属烟花</view>
+      <view wx:if="{{!reminderSaved}}" class="seal-btn mt-lg" bindtap="onSubscribeUnlock">到点提醒我</view>
+      <view wx:else class="t-sub c-ochre mt-sm">已登记到点提醒，届时将通知你拆封</view>
+      <view wx:if="{{isOwner}}" class="ghost-btn mt-sm full-w" bindtap="onForcePreview">提前试拆（仅发送者可见）</view>
+    </view>
+  </view>
+
+  <!-- 状态 2：待拆封信封 -->
+  <view wx:elif="{{!isUnsealed}}" class="center-mask" catchtap="noop">
+    <view class="paper-card env-card">
+      <view class="t-sub c-soft">来自 {{fromName}}</view>
+      <view class="serif t-display mt-xs">给 {{toName}}</view>
+      <view class="t-sub c-soft mt-xs">有一场烟花和一句话在里面</view>
+
+      <view
+        class="seal-trigger"
+        bindtouchstart="onHoldStart"
+        bindtouchend="onHoldEnd"
+        bindtouchcancel="onHoldEnd"
+      >
+        <view class="seal-ring" style="transform: scale({{1 + holdProgress * 0.16}}); opacity: {{0.28 + holdProgress * 0.72}};"></view>
+        <view class="seal-core">
+          <text class="serif seal-char">启</text>
+        </view>
+      </view>
+
+      <view class="hold-track">
+        <view class="hold-fill" style="width: {{holdProgress * 100}}%;"></view>
+      </view>
+      <view class="t-sub c-ochre mt-sm">{{holdProgress > 0 ? '正在拆开…' : '长按火漆印章拆封'}}</view>
+    </view>
+  </view>
+
+  <!-- 状态 3：拆封后的信纸与回赠条 -->
+  <view wx:elif="{{showLetter}}" class="letter-sheet" catchtap="noop">
+    <view class="paper-card letter-card">
+      <view class="letter-head">
+        <text class="t-sub c-soft">{{fromName}} 写给 {{toName}}</text>
+        <text wx:if="{{hanabiEnabled}}" class="t-sub c-ochre" bindtap="onReplayHanabi">再放一遍烟花</text>
+      </view>
+      <view class="hairline"></view>
+
+      <view class="serif t-h2 letter-body">{{noteText}}</view>
+
+      <!-- 随信附图 -->
+      <image wx:if="{{photoUrl}}" class="letter-photo" src="{{photoUrl}}" mode="aspectFill" bindtap="onPreviewPhoto" />
+
+      <!-- 语音条 -->
+      <view wx:if="{{voiceUrl}}" class="voice-bar" bindtap="onToggleVoice">
+        <sc-icon name="{{isPlayingVoice ? 'pause' : 'play'}}" color="vermilion" size="{{30}}" />
+        <text class="t-body flex-1">{{isPlayingVoice ? '正在播放 TA 的声音…' : '点击听 TA 说的话'}}</text>
+        <text class="t-sub c-ochre">{{voiceSec || 5}}″</text>
+      </view>
+
+      <!-- 心愿签 -->
+      <view wx:if="{{signEnabled}}" class="wish-strip">
+        <text class="serif t-body c-red">{{signTitle}}</text>
+        <text class="t-sub c-soft">{{signText}}</text>
+      </view>
+
+      <!-- B 端品牌定制落款（有品牌信息时展示） -->
+      <view wx:if="{{brandName}}" class="brand-foot">
+        <text class="t-sub c-ochre">{{brandName}}</text>
+        <text wx:if="{{brandSlogan}}" class="t-sub c-soft"> · {{brandSlogan}}</text>
+      </view>
+
+      <!-- 核心裂变回赠栏 -->
+      <view class="reply-actions">
+        <view class="seal-btn flex-1" bindtap="onReplyGift">回一份给 {{fromName}}</view>
+        <view class="ghost-btn home-btn" bindtap="onGoHome">我也做一份</view>
+      </view>
+    </view>
+  </view>
+</view>

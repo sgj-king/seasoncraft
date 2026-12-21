@@ -1,0 +1,155 @@
+<view class="paper-page studio-page {{fullscreen ? 'studio-full' : ''}} {{themeClass}}">
+  <!-- 顶部无缝深空工具条（缩放按钮 + 全屏 + 手势，绝不被原生 Canvas 遮挡） -->
+  <view class="stage-bar {{fullscreen ? 'stage-bar-full' : ''}}">
+    <view class="zoom-group">
+      <view class="zoom-btn" bindtap="onZoomOut">－</view>
+      <view class="zoom-val" bindtap="onZoomReset">{{zoomPercent}}%</view>
+      <view class="zoom-btn" bindtap="onZoomIn">＋</view>
+    </view>
+    <view class="stage-bar-ops">
+      <view class="stage-pill" bindtap="onToggleFullscreen">{{fullscreen ? '退出全屏' : '全屏观赏'}}</view>
+      <view class="stage-pill {{gestureEnabled ? 'pill-active' : ''}}" bindtap="onToggleVisionGesture">
+        {{gestureEnabled ? '关手势' : '隔空手势'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 电影级全幅极光星尘 3D 舞台（支持旋转、缩放、点击挂拍照片卡放大） -->
+  <view class="stage-card {{fullscreen ? 'stage-full' : ''}}">
+    <canvas
+      id="studioCanvas"
+      type="2d"
+      class="stage-canvas"
+      disable-scroll="true"
+      bindtouchstart="onStageTouchStart"
+      bindtouchmove="onStageTouchMove"
+      bindtouchend="onStageTouchEnd"
+    ></canvas>
+  </view>
+
+  <block wx:if="{{!fullscreen}}">
+    <!-- 造型 + 状态 + 极光色板 -->
+    <view class="paper-card block-card">
+      <view class="lbl">3D 极光场景</view>
+      <scroll-view scroll-x class="chip-scroll" show-scrollbar="{{false}}">
+        <view class="chip-row">
+          <view
+            wx:for="{{effects}}"
+            wx:key="key"
+            class="chip {{effect === item.key ? 'chip-on' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelectEffect"
+          >{{item.label}}</view>
+        </view>
+      </scroll-view>
+
+      <view class="seg">
+        <view class="seg-item {{particleState === 'formed' ? 'seg-active' : ''}}" data-s="formed" bindtap="onSetState">聚拢造型</view>
+        <view class="seg-item {{particleState === 'scattered' ? 'seg-active' : ''}}" data-s="scattered" bindtap="onSetState">散开星河</view>
+        <view class="seg-item {{particleState === 'focus' ? 'seg-active' : ''}}" data-s="focus" bindtap="onSetState">照片特写</view>
+      </view>
+
+      <view class="swatch-row">
+        <view
+          wx:for="{{swatches}}"
+          wx:key="key"
+          class="color-dot {{theme === item.key ? 'color-on' : ''}}"
+          style="background-color: {{item.hex}};"
+          data-key="{{item.key}}"
+          data-hex="{{item.hex}}"
+          bindtap="onPickColor"
+        ></view>
+      </view>
+    </view>
+
+    <!-- 贺卡内容 + 照片 + 语音 -->
+    <view class="paper-card block-card">
+      <view class="lbl">题字与寄语（实时显示在上方夜幕中）</view>
+      <input class="field" value="{{recipient}}" maxlength="20" placeholder="收信人称呼" bindinput="onRecipient" />
+      <input class="field" value="{{title}}" maxlength="32" placeholder="手写感主标题（如 Merry Christmas / 岁岁安澜）" bindinput="onTitle" />
+      <textarea class="field-area" value="{{message}}" maxlength="180" placeholder="换行写两句温柔的话…" bindinput="onMessage" />
+
+      <view class="media-row">
+        <view class="ghost-btn flex-1" bindtap="onChoosePhoto">
+          <sc-icon name="image" color="ink" size="{{26}}" />
+          <text class="gap-l">{{photos.length ? '继续上传照片（' + photos.length + '/9）' : '上传自定义照片挂上 3D 造型'}}</text>
+        </view>
+        <view wx:if="{{photos.length}}" class="ghost-btn mini-btn" bindtap="onClearPhoto">清空</view>
+      </view>
+      <view wx:if="{{photos.length}}" class="photo-gallery">
+        <scroll-view scroll-x class="chip-scroll" show-scrollbar="{{false}}">
+          <view class="photo-strip">
+            <view wx:for="{{photos}}" wx:key="id" class="photo-slot">
+              <image class="photo-thumb" src="{{item.localPath}}" mode="aspectFill" data-idx="{{index}}" bindtap="onTapThumb" />
+              <view class="photo-del" data-id="{{item.id}}" bindtap="onRemovePhoto">×</view>
+              <view wx:if="{{item.uploading}}" class="photo-tag">传图中</view>
+              <view wx:elif="{{item.failed}}" class="photo-tag photo-tag-err">失败</view>
+            </view>
+          </view>
+        </scroll-view>
+        <text class="t-sub c-soft">已替换 3D 挂卡照片，直接点击画布中的任意小相片即可放大</text>
+      </view>
+      <view wx:else class="t-sub c-soft">当前已挂默认节日相片，点画布上的小照片即可放大，也可上传最多 9 张自己的照片替换</view>
+
+      <view class="media-row">
+        <view
+          class="ghost-btn flex-1 {{isRecording ? 'rec-on' : ''}}"
+          bindtouchstart="onStartRecord"
+          bindtouchend="onStopRecord"
+        >{{isRecording ? '正在录音，松开结束' : (voiceLocalPath ? '按住重录语音' : '按住录 15 秒语音')}}</view>
+        <view wx:if="{{voiceLocalPath}}" class="ghost-btn mini-btn" bindtap="onPlayVoice">{{isPlayingVoice ? '暂停' : '试听'}}</view>
+        <view wx:if="{{voiceLocalPath}}" class="ghost-btn mini-btn" bindtap="onClearVoice">删</view>
+      </view>
+      <view wx:if="{{isUploadingVoice}}" class="t-sub c-soft">语音上传中…</view>
+    </view>
+
+    <!-- 火漆印章与定时胶囊 -->
+    <view class="paper-card block-card">
+      <view class="row-between">
+        <text class="lbl">火漆印章</text>
+        <view class="seal-row">
+          <view
+            wx:for="{{seals}}"
+            wx:key="style"
+            class="seal-dot {{sealStyle === item.style ? 'seal-dot-on' : ''}}"
+            data-style="{{item.style}}"
+            data-char="{{item.char}}"
+            bindtap="onSelectSeal"
+          >{{item.char}}</view>
+        </view>
+      </view>
+
+      <view class="row-between">
+        <text class="t-body">定时拆封（时间胶囊）</text>
+        <switch checked="{{enableCapsule}}" color="#C84234" bindchange="onToggleCapsule" />
+      </view>
+
+      <view wx:if="{{enableCapsule}}" class="picker-row">
+        <picker mode="date" value="{{unlockDate}}" bindchange="onPickDate" class="flex-1">
+          <view class="field picker-val">{{unlockDate}}</view>
+        </picker>
+        <picker mode="time" value="{{unlockTime}}" bindchange="onPickTime" class="picker-time">
+          <view class="field picker-val">{{unlockTime}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 底部操作栏 -->
+    <view class="bottom-bar">
+      <view class="flex-1">
+        <seal-button
+          label="{{lastCardId ? '重新封存' : '封存 3D 贺卡'}}"
+          loadingLabel="正在封存…"
+          doneLabel="已封存"
+          status="{{deployStatus}}"
+          tint="vermilion"
+          bind:action="onPublishCard"
+        />
+      </view>
+      <view wx:if="{{lastCardId}}" class="ghost-btn side-btn" bindtap="onPreviewCard">拆封预览</view>
+      <button wx:if="{{lastCardId}}" class="ghost-btn side-btn" open-type="share">发给好友</button>
+    </view>
+  </block>
+
+  <privacy-sheet />
+</view>

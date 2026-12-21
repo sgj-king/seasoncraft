@@ -1,0 +1,32 @@
+<view class="paper-page text-page {{themeClass}}">
+  <view class="paper-card block-card">
+    <view class="serif t-h2">{{titleZh}}</view>
+    <input class="field" value="{{recipient}}" maxlength="16" placeholder="收信人称呼（可选，如：陈老师 / 爸妈）" bindinput="onRecipient" />
+
+    <view class="seg">
+      <view class="seg-item {{tone === 'warm' ? 'seg-active' : ''}}" data-v="warm" bindtap="onTone">暖心</view>
+      <view class="seg-item {{tone === 'poetic' ? 'seg-active' : ''}}" data-v="poetic" bindtap="onTone">雅致</view>
+      <view class="seg-item {{tone === 'humor' ? 'seg-active' : ''}}" data-v="humor" bindtap="onTone">轻松</view>
+      <view class="seg-item {{tone === 'bilingual' ? 'seg-active' : ''}}" data-v="bilingual" bindtap="onTone">双语</view>
+    </view>
+
+    <textarea class="field-area" value="{{composedText}}" maxlength="300" bindinput="onEditText" />
+
+    <view class="btn-row">
+      <view class="seal-btn flex-1" bindtap="onCopyFinal">一键复制</view>
+      <view class="ghost-btn save-btn" bindtap="onSaveDraft">存入文案本</view>
+    </view>
+  </view>
+
+  <view wx:if="{{savedList.length > 0}}" class="paper-card block-card">
+    <view class="serif t-h2">我的文案本（{{savedList.length}}）</view>
+    <view wx:for="{{savedList}}" wx:key="id" class="saved-item">
+      <view class="t-body saved-txt">{{item.text}}</view>
+      <view class="saved-ops">
+        <text class="t-sub c-ochre" data-text="{{item.text}}" bindtap="onCopySaved">复制</text>
+        <text class="t-sub c-soft" data-id="{{item.id}}" bindtap="onDelSaved">删除</text>
+      </view>
+    </view>
+  </view>
+  <privacy-sheet />
+</view>

@@ -1,0 +1,126 @@
+<view class="paper-page mine-page {{themeClass}}">
+  <!-- 个人名片 -->
+  <view class="paper-card profile-card">
+    <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <image wx:if="{{userInfo.avatarUrl}}" src="{{userInfo.avatarUrl}}" class="avatar-img" mode="aspectFill" />
+      <text wx:else class="serif avatar-char">岁</text>
+    </button>
+    <view class="profile-meta">
+      <input
+        type="nickname"
+        class="field nick-in"
+        value="{{userInfo.nickname}}"
+        placeholder="点击填写微信昵称"
+        bindblur="onNicknameBlur"
+      />
+      <view class="t-sub c-soft mt-xs">送出 {{sentList.length}} 份 · 收到 {{receivedList.length}} 份</view>
+    </view>
+  </view>
+
+  <!-- 三段切换 -->
+  <view class="seg">
+    <view class="seg-item {{activeTab === 'sent' ? 'seg-active' : ''}}" data-t="sent" bindtap="onSwitchTab">我送出的</view>
+    <view class="seg-item {{activeTab === 'received' ? 'seg-active' : ''}}" data-t="received" bindtap="onSwitchTab">我收到的</view>
+    <view class="seg-item {{activeTab === 'reminders' ? 'seg-active' : ''}}" data-t="reminders" bindtap="onSwitchTab">亲友提醒</view>
+  </view>
+
+  <!-- 我送出的 -->
+  <view wx:if="{{activeTab === 'sent'}}" class="paper-card list-card">
+    <view class="sec-head">
+      <text class="serif t-h2">我送出的心意</text>
+      <text class="t-sub c-red" bindtap="onComposeNew">+ 做一份新的</text>
+    </view>
+    <view wx:if="{{sentList.length === 0}}" class="empty-txt t-sub c-soft">
+      还没有送出过礼盒，去给在乎的人放一场烟花吧。
+    </view>
+    <view
+      wx:for="{{sentList}}"
+      wx:key="id"
+      class="list-row"
+      data-id="{{item.id}}"
+      bindtap="onOpenGift"
+    >
+      <view class="row-main">
+        <view class="t-body bold">给 {{item.to.name}}</view>
+        <view class="t-sub c-soft row-ellipsis">{{item.note.text}}</view>
+      </view>
+      <text class="t-sub c-ochre">{{item.viewCount || 0}} 次查看</text>
+    </view>
+  </view>
+
+  <!-- 我收到的 -->
+  <view wx:elif="{{activeTab === 'received'}}" class="paper-card list-card">
+    <view class="sec-head">
+      <text class="serif t-h2">我收到的心意</text>
+    </view>
+    <view wx:if="{{receivedList.length === 0}}" class="empty-txt t-sub c-soft">
+      拆开好友发来的礼盒后，会收存在这里随时重温。
+    </view>
+    <view
+      wx:for="{{receivedList}}"
+      wx:key="id"
+      class="list-row"
+      data-id="{{item.id}}"
+      bindtap="onOpenGift"
+    >
+      <view class="row-main">
+        <view class="t-body bold">来自 {{item.from.name}}</view>
+        <view class="t-sub c-soft row-ellipsis">{{item.note.text}}</view>
+      </view>
+      <sc-icon name="chevron" color="soft" size="{{28}}" />
+    </view>
+  </view>
+
+  <!-- 亲友提醒 -->
+  <view wx:else class="paper-card list-card">
+    <view class="sec-head">
+      <text class="serif t-h2">亲友生日与重要日子</text>
+    </view>
+    <view class="rem-form">
+      <input class="field" value="{{newRemName}}" maxlength="20" placeholder="如：妈妈生日 / 结婚纪念日" bindinput="onRemName" />
+      <view class="rem-row-in">
+        <picker mode="date" value="{{newRemDate}}" bindchange="onRemDate">
+          <view class="date-pick">{{newRemDate}}</view>
+        </picker>
+        <view class="seal-btn add-rem-btn" bindtap="onAddReminder">添加</view>
+      </view>
+    </view>
+
+    <view wx:for="{{reminders}}" wx:key="id" class="list-row">
+      <view>
+        <view class="t-body bold">{{item.name}}</view>
+        <view class="t-sub c-soft">{{item.date}}</view>
+      </view>
+      <view class="rem-right">
+        <text class="t-sub c-ochre">{{item.daysLeft >= 0 ? ('还有 ' + item.daysLeft + ' 天') : '已过'}}</text>
+        <text class="t-sub c-soft" data-id="{{item.id}}" bindtap="onDelReminder">删除</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- B 端定制、暗夜灯火模式切换与缓存清理 -->
+  <view class="paper-card foot-card">
+    <view class="cache-row">
+      <view>
+        <view class="t-body bold">暗夜灯火模式</view>
+        <view class="t-sub c-soft">默认开启暗夜暖光，关闭切回宣纸浅色</view>
+      </view>
+      <switch checked="{{isDarkMode}}" color="#C84234" bindchange="onToggleTheme" />
+    </view>
+    <view class="hairline"></view>
+    <button class="contact-row" open-type="contact">
+      <view class="contact-left">
+        <view class="t-body bold">企业 / 门店定制节日贺卡</view>
+        <view class="t-sub c-soft">支持品牌烟花落款与批量客户礼盒，点击咨询客服</view>
+      </view>
+      <sc-icon name="chevron" color="soft" size="{{28}}" />
+    </button>
+    <view class="hairline"></view>
+    <view class="cache-row" bindtap="onClearCache">
+      <text class="t-body">清理本地缓存</text>
+      <text class="t-sub c-soft">清理</text>
+    </view>
+  </view>
+
+  <privacy-sheet />
+</view>

@@ -1,0 +1,95 @@
+<view class="paper-page relay-page {{themeClass}}">
+  <view class="relay-head">
+    <view class="serif t-h1">两个人一起写</view>
+    <view class="t-sub c-soft mt-xs">你填左半边，发给朋友补全右半边，拼成一张带编号的纪念卡</view>
+  </view>
+
+  <view class="seg" wx:if="{{status !== 'completed'}}">
+    <view class="seg-item {{cardStyle === 'polaroid' ? 'seg-active' : ''}}" data-v="polaroid" bindtap="onStyle">双人拍立得</view>
+    <view class="seg-item {{cardStyle === 'boarding' ? 'seg-active' : ''}}" data-v="boarding" bindtap="onStyle">节日登机牌</view>
+    <view class="seg-item {{cardStyle === 'ticket' ? 'seg-active' : ''}}" data-v="ticket" bindtap="onStyle">复古票根</view>
+  </view>
+
+  <!-- 双联卡预览 -->
+  <view class="paper-card duo-frame style-{{cardStyle}}">
+    <view class="duo-top">
+      <text class="t-sub c-ochre serial">{{serialNo || 'NO. 2027-NEW'}}</text>
+      <text class="t-sub {{status === 'completed' ? 'c-red' : 'c-soft'}}">{{status === 'completed' ? '已合体封存' : (mode === 'join' ? '等待你补全右半边' : '制作左半边')}}</text>
+    </view>
+
+    <view class="duo-grid">
+      <view class="half-slot">
+        <image wx:if="{{leftPreview || leftImageData}}" src="{{leftPreview || leftImageData}}" mode="aspectFill" class="half-img" />
+        <view wx:else class="half-empty t-sub c-soft">{{status === 'completed' ? '手写寄语' : '左半边画面'}}</view>
+        <view class="half-cap">
+          <text class="t-sub c-ochre bold">{{leftAuthor || '发起人'}}</text>
+          <text class="t-sub half-msg">{{leftMessage || '在下方手绘或选照片'}}</text>
+        </view>
+      </view>
+
+      <view class="mid-cut"></view>
+
+      <view class="half-slot {{status !== 'completed' && mode === 'create' ? 'half-wait' : ''}}">
+        <image wx:if="{{rightPreview || rightImageData}}" src="{{rightPreview || rightImageData}}" mode="aspectFill" class="half-img" />
+        <view wx:else class="half-empty t-sub c-soft">{{status === 'completed' ? '手写寄语' : (mode === 'join' ? '由你点亮右半边' : '留给朋友补全')}}</view>
+        <view class="half-cap">
+          <text class="t-sub c-ochre bold">{{rightAuthor || (mode === 'join' ? '你的署名' : '虚位以待')}}</text>
+          <text class="t-sub half-msg">{{rightMessage || (mode === 'join' ? '写下你的回应' : '好友打开后填写')}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 涂鸦与留言编辑区 -->
+  <view wx:if="{{status !== 'completed'}}" class="paper-card editor-card">
+    <view class="editor-head">
+      <text class="t-body bold">{{mode === 'join' ? '补全右半边' : '画一画或选照片'}}</text>
+      <view class="pen-row">
+        <view class="pen-dot p-red {{penColor === '#C84234' ? 'p-on' : ''}}" data-c="#C84234" bindtap="onPenColor"></view>
+        <view class="pen-dot p-ink {{penColor === '#F3E9D8' ? 'p-on' : ''}}" data-c="#F3E9D8" bindtap="onPenColor"></view>
+        <view class="pen-dot p-ochre {{penColor === '#DCA95D' ? 'p-on' : ''}}" data-c="#DCA95D" bindtap="onPenColor"></view>
+      </view>
+    </view>
+
+    <canvas
+      id="doodleCanvas"
+      type="2d"
+      class="doodle-cvs"
+      disable-scroll="{{true}}"
+      bindtouchstart="onDrawStart"
+      bindtouchmove="onDrawMove"
+      bindtouchend="onDrawEnd"
+    ></canvas>
+
+    <view class="tool-row">
+      <view class="ghost-btn tool-sm" bindtap="onClearDoodle">清空</view>
+      <view class="ghost-btn tool-sm" bindtap="onApplyDoodle">应用手绘</view>
+      <view class="ghost-btn tool-sm" bindtap="onChoosePhoto">选照片</view>
+    </view>
+
+    <input class="field" value="{{mode === 'join' ? rightAuthor : leftAuthor}}" placeholder="你的昵称" bindinput="onAuthorInput" />
+    <input class="field" value="{{mode === 'join' ? rightMessage : leftMessage}}" placeholder="{{mode === 'join' ? '写给 TA 的回应…' : '写一句留给好友的话…'}}" bindinput="onMessageInput" />
+
+    <view wx:if="{{mode === 'create'}}" class="btn-stack">
+      <view class="seal-btn" bindtap="onCreateRelay">封存左半边</view>
+      <button wx:if="{{relayId}}" open-type="share" class="seal-btn">发给好友补全右半边</button>
+      <view wx:if="{{relayId}}" class="t-sub c-ochre sim-btn" bindtap="onSimulateJoin">切换为好友视角预览合体</view>
+    </view>
+    <view wx:else class="btn-stack">
+      <view class="seal-btn" bindtap="onCompleteRelay">合体封存双人纪念卡</view>
+    </view>
+  </view>
+
+  <view wx:else class="paper-card done-card">
+    <view class="serif t-h2">双人纪念印已合璧</view>
+    <view class="t-sub c-soft mt-xs">编号 {{serialNo}} · 双方画面与双名朱印已锁定</view>
+    <canvas id="relaySealCanvas" type="2d" class="seal-cvs"></canvas>
+    <view class="btn-stack mt">
+      <view class="seal-btn" bindtap="onSaveSealCard">{{savingSeal ? '正在保存…' : '保存双名印章纪念卡'}}</view>
+      <button open-type="share" class="ghost-btn">分享给好友</button>
+      <view class="ghost-btn" bindtap="onStartNew">再发起一张</view>
+    </view>
+  </view>
+
+  <privacy-sheet />
+</view>

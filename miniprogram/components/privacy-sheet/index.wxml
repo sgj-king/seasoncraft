@@ -1,0 +1,19 @@
+<view wx:if="{{visible}}" class="privacy-mask" catchtap="noop">
+  <view class="privacy-box">
+    <view class="privacy-title">用户隐私保护提示</view>
+    <view class="privacy-desc">
+      为了正常使用选图、保存封面到相册、录制语音祝福等功能，我们需要在获得你同意后按需访问相应权限。
+      请先阅读并同意
+      <text class="privacy-link" bindtap="onOpenContract">《岁时集隐私保护指引》</text>。
+    </view>
+    <view class="privacy-actions">
+      <button class="privacy-btn-cancel" bindtap="onDisagree">暂不同意</button>
+      <button
+        id="agree-privacy-btn"
+        class="privacy-btn-ok"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgree"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

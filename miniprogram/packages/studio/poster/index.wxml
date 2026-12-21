@@ -1,0 +1,42 @@
+<view class="paper-page poster-page {{themeClass}}">
+  <view class="stage-wrap">
+    <canvas id="posterCanvas" type="2d" class="poster-canvas"></canvas>
+  </view>
+
+  <view class="paper-card block-card">
+    <view class="row-between">
+      <text class="t-sub c-soft">版式配色</text>
+      <text wx:if="{{!photoPath}}" class="t-sub c-ochre" bindtap="onNextMotif">换一幅底纹插画</text>
+    </view>
+    <view class="chip-row">
+      <view
+        wx:for="{{styles}}"
+        wx:key="key"
+        class="chip {{styleKey === item.key ? 'chip-on' : ''}}"
+        data-v="{{item.key}}"
+        bindtap="onStyle"
+      >{{item.label}}</view>
+    </view>
+
+    <view class="ctrl-row">
+      <view class="ghost-btn flex-1" bindtap="onChoosePhoto">
+        <sc-icon name="image" color="ink" size="{{26}}" />
+        <text class="gap-l">{{photoPath ? '换一张照片' : '上传照片进画框'}}</text>
+      </view>
+      <view wx:if="{{photoPath}}" class="ghost-btn rm-btn" bindtap="onClearPhoto">移除</view>
+    </view>
+
+    <input class="field" value="{{headline}}" maxlength="14" placeholder="主标题（≤14字）" bindinput="onHeadline" />
+    <input class="field" value="{{subline}}" maxlength="26" placeholder="副标题寄语（≤26字）" bindinput="onSubline" />
+  </view>
+
+  <seal-button
+    label="保存 1080×1440 高清海报"
+    loadingLabel="正在保存…"
+    doneLabel="已保存至相册"
+    status="{{saveStatus}}"
+    tint="vermilion"
+    bind:action="onExportPoster"
+  />
+  <privacy-sheet />
+</view>

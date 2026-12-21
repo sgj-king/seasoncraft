@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "remind": "node jobs/remind.mjs",
+    "batch-gifts": "node scripts/batch-gifts.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
