@@ -1,4 +1,4 @@
-// 3D 极光星尘粒子引擎 v8.0（10 大实体立体场景 + 体积光束/水面倒影 + 实时蝶翼扇动 + 可点击放大挂拍照片卡）
+// 3D 极光星尘粒子引擎 v9.0（全 10 幕实时物理动态：烟花升空绽放、蜡烛燃焰升星、蝶翼扇动、双鲤游动、宫灯摇曳、玫瑰莲花吐息）
 
 const THEME_COLOR_MAP = {
   ice: '#7CC8FF',
@@ -224,6 +224,9 @@ class MiniParticleEngine {
     this.bgStars = [];
     this.snowflakes = [];
     this.fireworkRays = [];
+    this.liveBursts = [];
+    this.liveEmbers = [];
+    this.candleAnchors = [];
     this.apexPoint = { x: 0, y: -1, z: 0 };
 
     this.sprites = {};
@@ -559,7 +562,16 @@ class MiniParticleEngine {
 
   salvo() {
     this.salvoBoost = 1.0;
-    if (this.effect !== 'moon' && this.effect !== 'nianshou') {
+    if (this.effect === 'fireworks' && this.liveBursts && this.liveBursts.length) {
+      // 点击齐放时立即点燃一枚中央金色主礼花升空
+      const b = this.liveBursts[0];
+      b.phase = 0.01;
+      b.ox = (Math.random() - 0.5) * this.sc * 0.22;
+      b.oy = -this.sc * 0.28;
+      b.oz = (Math.random() - 0.5) * this.sc * 0.18;
+      return;
+    }
+    if (this.effect !== 'moon' && this.effect !== 'nianshou' && this.effect !== 'butterfly') {
       this.rotY += 0.12;
     }
   }
@@ -640,17 +652,20 @@ class MiniParticleEngine {
     this.bgStars = [];
     this.snowflakes = [];
     this.fireworkRays = [];
+    this.liveBursts = [];
+    this.liveEmbers = [];
+    this.candleAnchors = [];
     this.ribbonAlpha = 1.0;
 
     const sc = Math.min(this.w, this.h) * 0.34 * this.scaleBoost;
     this.sc = sc;
     const eff = this.effect;
 
-    const pushPoint = (tx, ty, tz, r, bright, isWhiteCore = false, wingSide = 0) => {
+    const pushPoint = (tx, ty, tz, r, bright, isWhiteCore = false, wingSide = 0, extra = null) => {
       const sr = sc * (1.4 + Math.random() * 2.1);
       const sa = Math.random() * Math.PI * 2;
       const sp = Math.acos(2 * Math.random() - 1);
-      this.points.push({
+      const pt = {
         tx, ty, tz,
         sx: sr * Math.sin(sp) * Math.cos(sa),
         sy: sr * Math.cos(sp) * 0.78,
@@ -660,7 +675,9 @@ class MiniParticleEngine {
         core: isWhiteCore,
         wingSide,
         phase: Math.random() * Math.PI * 2
-      });
+      };
+      if (extra) Object.assign(pt, extra);
+      this.points.push(pt);
     };
 
     if (eff === 'tree') {
@@ -791,7 +808,7 @@ class MiniParticleEngine {
         pushPoint(tx, ty, tz, isCore ? 1.55 : 1.15, isCore ? 0.96 : 0.72, isCore);
       }
 
-      // 2. 正中悬垂六棱红金大宫灯 + 金顶金底 + 垂坠流苏（1,050 颗清晰宫灯星尘）
+      // 2. 正中悬垂六棱红金大宫灯 + 金顶金底 + 垂坠流苏（1,050 颗带实时物理摇曳标记的宫灯星尘）
       for (let i = 0; i < 1050; i++) {
         const p = Math.random();
         if (p < 0.14) {
@@ -799,7 +816,7 @@ class MiniParticleEngine {
           const isTop = p < 0.08;
           const a = Math.random() * Math.PI * 2;
           const rr = sc * (0.04 + Math.random() * 0.19);
-          pushPoint(Math.cos(a) * rr, isTop ? (-sc * 0.36 + (Math.random() - 0.5) * 8) : (sc * 0.40 + (Math.random() - 0.5) * 8), sc * 0.08 + Math.sin(a) * rr, 1.5, 0.98, true);
+          pushPoint(Math.cos(a) * rr, isTop ? (-sc * 0.36 + (Math.random() - 0.5) * 8) : (sc * 0.40 + (Math.random() - 0.5) * 8), sc * 0.08 + Math.sin(a) * rr, 1.5, 0.98, true, 0, { lanternPart: 1 });
         } else if (p < 0.84) {
           // 饱满 3D 宫灯灯身 + 6 条高亮灯骨经线
           const isRib = Math.random() < 0.42;
@@ -810,13 +827,13 @@ class MiniParticleEngine {
           const tx = Math.cos(ang) * rBody;
           const ty = sc * 0.02 - Math.cos(phi) * sc * 0.38;
           const tz = sc * 0.08 + Math.sin(ang) * rBody;
-          pushPoint(tx, ty, tz, isRib ? 1.75 : 1.2, isRib ? 1.0 : 0.76, isRib);
+          pushPoint(tx, ty, tz, isRib ? 1.75 : 1.2, isRib ? 1.0 : 0.76, isRib, 0, { lanternPart: 1 });
         } else {
-          // 垂坠金色长流苏
+          // 垂坠金色长流苏（带滞后二次摆动物理）
           const v = Math.random();
           const a = Math.random() * Math.PI * 2;
           const spread = sc * (0.025 + v * 0.09);
-          pushPoint(Math.cos(a) * spread, sc * 0.44 + v * sc * 0.44, sc * 0.08 + Math.sin(a) * spread, 1.25, 0.86 - v * 0.25, v < 0.25);
+          pushPoint(Math.cos(a) * spread, sc * 0.44 + v * sc * 0.44, sc * 0.08 + Math.sin(a) * spread, 1.25, 0.86 - v * 0.25, v < 0.25, 0, { lanternPart: 2, tasselV: v });
         }
       }
 
@@ -886,19 +903,26 @@ class MiniParticleEngine {
           }
         }
       }
-      // 5 支清晰立柱蜡烛 + 水滴烛焰
+      // 5 支清晰立柱蜡烛（动态火焰与上升火星由 liveEmbers + 实时火焰系统逐帧燃烧驱动！）
+      this.candleAnchors = [];
       for (let ci = 0; ci < 5; ci++) {
         const ca = (ci / 5) * Math.PI * 2;
         const cr = ci === 0 ? 0 : sc * 0.25;
         const cx0 = Math.cos(ca) * cr, cz0 = Math.sin(ca) * cr;
+        this.candleAnchors.push({ x: cx0, y: -sc * 0.89, z: cz0, idx: ci });
         for (let s = 0; s < 30; s++) {
           const u = s / 29;
           pushPoint(cx0 + (Math.random() - 0.5) * 4, -sc * 0.56 - u * sc * 0.32, cz0 + (Math.random() - 0.5) * 4, 1.55, 0.96, true);
         }
-        for (let f = 0; f < 14; f++) {
-          const u = f / 13;
-          const fr = (1 - u) * 5;
-          pushPoint(cx0 + (Math.random() - 0.5) * fr, -sc * 0.90 - u * sc * 0.12, cz0 + (Math.random() - 0.5) * fr, 1.9, 1.0, true);
+        // 蜡烛动态燃焰热粒子（随火焰实时摇曳、拉伸、向上跃动）
+        for (let f = 0; f < 22; f++) {
+          const u = f / 21;
+          pushPoint(cx0, -sc * 0.90 - u * sc * 0.16, cz0, 1.5 + (1 - u) * 0.9, 1.0, true, 0, {
+            candleIdx: ci,
+            flameU: u,
+            cx0,
+            cz0
+          });
         }
       }
 
@@ -1040,7 +1064,9 @@ class MiniParticleEngine {
             Math.sin(ang) * radial,
             isRim ? (1.65 + Math.random() * 0.85) : (1.05 + Math.random() * 0.9),
             isRim ? 1.0 : (0.64 + ringT * 0.24),
-            isRim
+            isRim,
+            0,
+            { bloomFactor: (0.25 + ringT * 0.75) * u, petalAng: ang }
           );
         }
       }
@@ -1237,7 +1263,9 @@ class MiniParticleEngine {
             Math.sin(theta) * radial,
             isTail ? (1.4 + Math.random() * 0.9) : (isHighlight ? 1.55 : 1.08),
             isHighlight ? 0.98 : 0.74,
-            isHighlight
+            isHighlight,
+            0,
+            { koiFish: fi + 1, koiU: u, koiTheta: theta, koiRadOff: radial - sc * 0.64, koiYOff: vy - (yOff + Math.sin(theta * 2) * sc * 0.12), koiBaseY: yOff }
           );
         }
       }
@@ -1370,7 +1398,9 @@ class MiniParticleEngine {
               Math.sin(ang) * rOut,
               isRim ? (1.6 + Math.random() * 0.85) : (1.05 + Math.random() * 0.85),
               isRim ? 1.0 : (0.68 + (2 - ti) * 0.08),
-              isRim
+              isRim,
+              0,
+              { lotusOpen: (0.35 + ti * 0.32) * u, petalAng: ang }
             );
           }
         }
@@ -1411,63 +1441,74 @@ class MiniParticleEngine {
       this.ribbonCurves.push(curve);
 
     } else {
-      // 万象焰火：48 条连续发光垂柳轨迹 + 24 条内层菊花蕊 + 10 张绽放挂拍照片卡
-      this.apexPoint = { x: 0, y: -sc * 0.14, z: 0 };
-      this.ribbonAlpha = 0.72;
+      // 万象焰火：4 组交错循环的真实 3D 物理礼花（湖面发射升空 → 彗尾加速划破夜空 → 顶点爆闪 → 3D 球形盛放 → 重力垂柳下落 → 星闪熄灭再发射！）
+      this.apexPoint = { x: 0, y: -sc * 0.24, z: 0 };
+      this.ribbonAlpha = 0.56;
 
-      for (let i = 0; i < 20; i++) {
-        const a = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-        const rad = sc * 0.32 * Math.random();
-        this.bloomCores.push({
-          tx: Math.sin(ph) * Math.cos(a) * rad,
-          ty: -sc * 0.14 + Math.cos(ph) * rad,
-          tz: Math.sin(ph) * Math.sin(a) * rad,
-          size: sc * 0.24,
-          alpha: 0.16,
-          phase: i
+      const shellConfigs = [
+        { ox: 0, oy: -sc * 0.26, oz: 0, scale: 1.02, phase: 0.36, speed: 0.24, col: [255, 224, 134], innerCol: [255, 148, 188], rays: 36 },
+        { ox: -sc * 0.56, oy: -sc * 0.46, oz: -sc * 0.20, scale: 0.78, phase: 0.08, speed: 0.22, col: [142, 214, 255], innerCol: [255, 232, 168], rays: 26 },
+        { ox: sc * 0.58, oy: -sc * 0.38, oz: sc * 0.22, scale: 0.80, phase: 0.64, speed: 0.25, col: [255, 142, 186], innerCol: [255, 226, 146], rays: 26 },
+        { ox: sc * 0.14, oy: -sc * 0.62, oz: -sc * 0.38, scale: 0.68, phase: 0.84, speed: 0.21, col: [198, 152, 255], innerCol: [132, 236, 255], rays: 22 }
+      ];
+
+      shellConfigs.forEach((cfg, sIdx) => {
+        const rayDirs = [];
+        for (let ri = 0; ri < cfg.rays; ri++) {
+          const yDir = 1 - (ri / (cfg.rays - 1)) * 2;
+          const rPlane = Math.sqrt(Math.max(0, 1 - yDir * yDir));
+          const theta = ri * 2.3999632 + sIdx * 0.9;
+          const dx = Math.cos(theta) * rPlane;
+          const dz = Math.sin(theta) * rPlane;
+          const dy = yDir;
+          const maxLen = sc * cfg.scale * (0.76 + (ri % 3) * 0.14);
+          rayDirs.push({ dx, dy, dz, maxLen, isInner: ri % 4 === 0, phase: ri * 0.37 });
+        }
+        this.liveBursts.push({
+          ...cfg,
+          baseOx: cfg.ox,
+          baseOy: cfg.oy,
+          baseOz: cfg.oz,
+          rayDirs
         });
-      }
 
-      // 外层 48 束重力垂柳焰火光轨
-      const rays = 48, perRay = 32;
-      for (let ri = 0; ri < rays; ri++) {
-        const yDir = 1 - (ri / (rays - 1)) * 2;
-        const rPlane = Math.sqrt(Math.max(0, 1 - yDir * yDir));
-        const theta = ri * 2.3999632;
-        const dx = Math.cos(theta) * rPlane, dz = Math.sin(theta) * rPlane, dy = yDir;
-        const maxLen = sc * (0.86 + (ri % 3) * 0.16);
-        this.fireworkRays.push({ dx, dy, dz, maxLen, isInner: false, phase: ri * 0.3 });
-        for (let step = 0; step < perRay; step++) {
-          const u = step / (perRay - 1);
-          const dist = Math.pow(u, 0.76) * maxLen;
-          const droop = u * u * sc * 0.30;
-          const isTip = u > 0.84;
-          pushPoint(dx * dist, -sc * 0.14 + dy * dist + droop, dz * dist, isTip ? 2.2 : (0.95 + u * 1.1), isTip ? 1.0 : (0.35 + u * 0.62), isTip);
-        }
-      }
-      // 内层 24 束明亮菊花花蕊
-      for (let ri = 0; ri < 24; ri++) {
-        const yDir = 1 - (ri / 23) * 2;
-        const rPlane = Math.sqrt(Math.max(0, 1 - yDir * yDir));
-        const theta = ri * 2.3999632 + 1.1;
-        const dx = Math.cos(theta) * rPlane, dz = Math.sin(theta) * rPlane, dy = yDir;
-        const maxLen = sc * 0.48;
-        this.fireworkRays.push({ dx, dy, dz, maxLen, isInner: true, phase: ri * 0.5 });
-        for (let step = 0; step < 14; step++) {
-          const u = step / 13;
-          const dist = u * maxLen;
-          pushPoint(dx * dist, -sc * 0.14 + dy * dist + u * u * sc * 0.10, dz * dist, u > 0.78 ? 1.85 : 1.05, 0.92, true);
-        }
-      }
+        // 将 2,000+ 颗锐利 3D 星尘绑定到 4 组礼花弹的真实发射/爆破物理轨道上！
+        const perRay = sIdx === 0 ? 22 : 16;
+        rayDirs.forEach((rd) => {
+          for (let step = 0; step < perRay; step++) {
+            const u = step / (perRay - 1);
+            const isTip = u > 0.82;
+            const dist = Math.pow(u, 0.78) * rd.maxLen;
+            pushPoint(
+              cfg.ox + rd.dx * dist,
+              cfg.oy + rd.dy * dist + u * u * sc * 0.24,
+              cfg.oz + rd.dz * dist,
+              isTip ? 2.15 : (0.95 + u * 1.05),
+              isTip ? 1.0 : (0.42 + u * 0.56),
+              isTip || rd.isInner,
+              0,
+              {
+                fwShell: sIdx,
+                fwDx: rd.dx,
+                fwDy: rd.dy,
+                fwDz: rd.dz,
+                fwLen: rd.isInner ? rd.maxLen * 0.54 : rd.maxLen,
+                fwU: u,
+                fwInner: rd.isInner
+              }
+            );
+          }
+        });
+      });
 
-      // 10 张环绕焰火绽放外沿的可点击放大照片卡
+      // 10 张环绕焰火夜空的可点击放大照片卡
       for (let i = 0; i < 10; i++) {
         const ang = (i / 10) * Math.PI * 2;
         const yOff = ((i % 3) - 1) * sc * 0.36;
-        const rr = sc * (0.92 - Math.abs((i % 3) - 1) * 0.12);
+        const rr = sc * (0.98 - Math.abs((i % 3) - 1) * 0.12);
         this.photoSlots.push({
           tx: Math.cos(ang) * rr,
-          ty: -sc * 0.12 + yOff,
+          ty: -sc * 0.16 + yOff,
           tz: Math.sin(ang) * rr,
           size: 19,
           photoIdx: i,
@@ -1479,10 +1520,27 @@ class MiniParticleEngine {
       for (let i = 0; i <= 180; i++) {
         const u = i / 180;
         const a = u * Math.PI * 2 * 2;
-        const rad = sc * (1.08 + Math.sin(u * Math.PI * 4) * 0.10);
-        curve.push({ x: Math.cos(a) * rad, y: -sc * 0.14 + Math.sin(a * 0.5) * sc * 0.42, z: Math.sin(a) * rad, u });
+        const rad = sc * (1.12 + Math.sin(u * Math.PI * 4) * 0.08);
+        curve.push({ x: Math.cos(a) * rad, y: -sc * 0.18 + Math.sin(a * 0.5) * sc * 0.38, z: Math.sin(a) * rad, u });
       }
       this.ribbonCurves.push(curve);
+    }
+
+    // 场景专属实时动态漂浮微粒池（零 GC 循环复用：烛火星屑、玫瑰花瓣花粉、蝶翼星粉、锦鲤金泡、莲灯祈福星火等）
+    const emberCount = eff === 'cake' ? 90 : (eff === 'lotus' || eff === 'rose' || eff === 'butterfly' ? 72 : 56);
+    for (let i = 0; i < emberCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = sc * (0.15 + Math.random() * 0.85);
+      this.liveEmbers.push({
+        age: Math.random(),
+        speed: 0.14 + Math.random() * 0.24,
+        angle: a,
+        rad: rr,
+        anchorIdx: i % 5,
+        size: 1.0 + Math.random() * 1.5,
+        swirl: (Math.random() - 0.5) * 2.2,
+        phase: Math.random() * 6.28
+      });
     }
 
     // 有机螺旋星尘湖面漩涡
@@ -1675,22 +1733,25 @@ class MiniParticleEngine {
         ctx.stroke();
       }
 
-      // 2. 7 层饱满重叠松枝塔层立体体积（从下往上叠加，清晰分明的圣诞树轮廓）
+      // 2. 7 层饱满重叠松枝塔层立体体积（带冬夜微风层次摇曳 + 自下而上螺旋彩灯流光）
       const tiers = 7;
       for (let ti = tiers - 1; ti >= 0; ti--) {
         const yTop = -sc * 1.00 + (ti / tiers) * sc * 1.80;
         const yBot = yTop + (sc * 2.02 / tiers);
-        const rTop = (0.04 + (ti / tiers) * 0.42) * sc;
         const rBot = (0.16 + ((ti + 1) / tiers) * 0.98) * sc;
+        const heightWeight = Math.pow(1 - ti / tiers, 1.35);
+        const swayX = Math.sin(tSec * 1.45 + ti * 0.45) * heightWeight * sc * 0.065;
+        const swayZ = Math.cos(tSec * 1.15 + ti * 0.55) * heightWeight * sc * 0.04;
+        const waveChase = 0.5 + 0.5 * Math.sin(tSec * 3.6 - (tiers - ti) * 0.85);
 
-        const apex = project(0, yTop, 0);
+        const apex = project(swayX * 1.15, yTop, swayZ * 1.15);
         if (!apex) continue;
         const ring = [];
         const segs = 28;
         for (let s = 0; s <= segs; s++) {
           const ang = (s / segs) * Math.PI * 2;
           const jag = 0.84 + 0.16 * Math.sin(ang * 8 + ti * 1.4);
-          const pr = project(Math.cos(ang) * rBot * jag, yBot, Math.sin(ang) * rBot * jag);
+          const pr = project(Math.cos(ang) * rBot * jag + swayX, yBot, Math.sin(ang) * rBot * jag + swayZ);
           if (pr) ring.push(pr);
         }
         if (ring.length < 6) continue;
@@ -1701,7 +1762,7 @@ class MiniParticleEngine {
           if (p.px > maxX.px) maxX = p;
         }
         const grad = ctx.createLinearGradient(apex.px, apex.py, apex.px, Math.max(minX.py, maxX.py) + 12);
-        grad.addColorStop(0, `rgba(${rr},${rg},${rb},${(0.28 * vis).toFixed(2)})`);
+        grad.addColorStop(0, `rgba(${rr},${rg},${rb},${((0.28 + waveChase * 0.14) * vis).toFixed(2)})`);
         grad.addColorStop(0.55, `rgba(${fr},${fg},${fb},${(0.46 * vis).toFixed(2)})`);
         grad.addColorStop(1, `rgba(${Math.round(fr * 0.45)},${Math.round(fg * 0.5)},${Math.round(fb * 0.65)},${(0.56 * vis).toFixed(2)})`);
         ctx.fillStyle = grad;
@@ -1715,10 +1776,10 @@ class MiniParticleEngine {
         ctx.closePath();
         ctx.fill();
 
-        // 高亮前缘松枝边线
+        // 高亮前缘松枝边线（随螺旋彩灯波呼吸闪亮）
         if (frontArc.length > 2) {
-          ctx.strokeStyle = `rgba(${rr},${rg},${rb},${(0.55 * vis).toFixed(2)})`;
-          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = `rgba(${rr},${rg},${rb},${((0.46 + waveChase * 0.36) * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.25 + waveChase * 0.65;
           ctx.beginPath();
           ctx.moveTo(frontArc[0].px, frontArc[0].py);
           for (let j = 1; j < frontArc.length; j++) ctx.lineTo(frontArc[j].px, frontArc[j].py);
@@ -1775,31 +1836,55 @@ class MiniParticleEngine {
       drawRoof(sc * 1.24, -sc * 0.86, sc * 0.30, sc * 0.055);
       drawRoof(sc * 0.94, -sc * 0.58, sc * 0.14, sc * 0.045);
 
-      // 3. 正中红金六棱大宫灯实体灯身 + 6 根清晰金灯骨 + 吊绳与流苏
-      const hangTop = project(0, -sc * 0.56, sc * 0.04);
-      const capTop = project(0, -sc * 0.36, sc * 0.08);
-      const centerL = project(0, sc * 0.02, sc * 0.08);
-      const capBot = project(0, sc * 0.40, sc * 0.08);
-      const tasselEnd = project(0, sc * 0.86, sc * 0.08);
+      // 3. 正中悬垂六棱红金大宫灯（物理钟摆实时轻摇 + 内部烛光呼吸 + 流苏二次滞后飘摆）
+      const pivotY = -sc * 0.56;
+      const swingA = Math.sin(tSec * 1.55) * 0.13;
+      const cSw = Math.cos(swingA), sSw = Math.sin(swingA);
+      const projLantern = (lx, ly, lz) => {
+        const dy = ly - pivotY;
+        const rx = lx * cSw - dy * sSw;
+        const ry = pivotY + lx * sSw + dy * cSw;
+        return project(rx, ry, lz);
+      };
+      const tasselLag = Math.sin(tSec * 1.55 - 0.65) * 0.22;
+      const glowPulse = 0.84 + 0.16 * Math.sin(tSec * 4.2);
+
+      const hangTop = project(0, pivotY, sc * 0.04);
+      const capTop = projLantern(0, -sc * 0.36, sc * 0.08);
+      const centerL = projLantern(0, sc * 0.02, sc * 0.08);
+      const capBot = projLantern(0, sc * 0.40, sc * 0.08);
+      const tEndX = Math.sin(tasselLag) * sc * 0.24;
+      const tasselEnd = projLantern(tEndX, sc * 0.86, sc * 0.08);
       if (hangTop && capTop && centerL && capBot) {
         // 吊绳
         ctx.strokeStyle = `rgba(255, 214, 128, ${(0.88 * vis).toFixed(2)})`;
         ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.moveTo(hangTop.px, hangTop.py); ctx.lineTo(capTop.px, capTop.py); ctx.stroke();
 
-        // 饱满透红发光灯身
+        // 呼吸感宫灯暖光外晕
         const rx = sc * 0.44 * centerL.depth;
         const ry = sc * 0.38 * centerL.depth;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const aura = ctx.createRadialGradient(centerL.px, centerL.py, rx * 0.1, centerL.px, centerL.py, rx * 1.75);
+        aura.addColorStop(0, `rgba(255, 212, 118, ${(0.36 * glowPulse * vis).toFixed(2)})`);
+        aura.addColorStop(0.55, `rgba(226, 62, 34, ${(0.14 * glowPulse * vis).toFixed(2)})`);
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(centerL.px, centerL.py, rx * 1.75, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 饱满透红发光灯身
         const lg = ctx.createRadialGradient(centerL.px, centerL.py, rx * 0.08, centerL.px, centerL.py, Math.max(8, rx));
-        lg.addColorStop(0, `rgba(255, 224, 132, ${(0.78 * vis).toFixed(2)})`);
+        lg.addColorStop(0, `rgba(255, 232, 146, ${(0.84 * glowPulse * vis).toFixed(2)})`);
         lg.addColorStop(0.55, `rgba(224, 46, 30, ${(0.76 * vis).toFixed(2)})`);
         lg.addColorStop(1, `rgba(138, 16, 14, ${(0.64 * vis).toFixed(2)})`);
         ctx.fillStyle = lg;
         ctx.beginPath();
-        ctx.ellipse(centerL.px, centerL.py, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(centerL.px, centerL.py, rx, ry, swingA * 0.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // 6 条清晰 3D 弧形鎏金灯骨
+        // 6 条清晰 3D 弧形鎏金灯骨（同步随灯身摆动）
         ctx.strokeStyle = `rgba(255, 224, 142, ${(0.88 * vis).toFixed(2)})`;
         ctx.lineWidth = 1.45;
         for (let rIdx = 0; rIdx < 6; rIdx++) {
@@ -1809,7 +1894,7 @@ class MiniParticleEngine {
           for (let s = 0; s <= 16; s++) {
             const phi = (s / 16) * Math.PI;
             const rB = Math.sin(phi) * sc * 0.44;
-            const pr = project(Math.cos(ang) * rB, sc * 0.02 - Math.cos(phi) * sc * 0.38, sc * 0.08 + Math.sin(ang) * rB);
+            const pr = projLantern(Math.cos(ang) * rB, sc * 0.02 - Math.cos(phi) * sc * 0.38, sc * 0.08 + Math.sin(ang) * rB);
             if (!pr) continue;
             if (!started) { ctx.moveTo(pr.px, pr.py); started = true; }
             else ctx.lineTo(pr.px, pr.py);
@@ -1823,14 +1908,16 @@ class MiniParticleEngine {
         ctx.fillRect(capTop.px - capW, capTop.py - 4, capW * 2, 7);
         ctx.fillRect(capBot.px - capW * 0.88, capBot.py - 3, capW * 1.76, 6);
 
-        // 金色垂坠流苏
+        // 金色垂坠流苏（弧形弯曲二次飘摆）
         if (tasselEnd) {
-          ctx.strokeStyle = `rgba(255, 206, 108, ${(0.82 * vis).toFixed(2)})`;
+          const midT = projLantern(tEndX * 0.35, sc * 0.63, sc * 0.08);
+          ctx.strokeStyle = `rgba(255, 206, 108, ${(0.84 * vis).toFixed(2)})`;
           ctx.lineWidth = 1.6;
           for (let f = -2; f <= 2; f++) {
             ctx.beginPath();
             ctx.moveTo(capBot.px + f * 2.5, capBot.py + 3);
-            ctx.lineTo(tasselEnd.px + f * 5.5, tasselEnd.py);
+            if (midT) ctx.quadraticCurveTo(midT.px + f * 3.5, midT.py, tasselEnd.px + f * 6.0, tasselEnd.py);
+            else ctx.lineTo(tasselEnd.px + f * 5.5, tasselEnd.py);
             ctx.stroke();
           }
         }
@@ -1900,38 +1987,72 @@ class MiniParticleEngine {
         ctx.stroke();
       }
 
-      // 5 支清晰立柱蜡烛 + 摇曳水滴烛焰
+      // 5 支清晰立柱蜡烛 + 真实燃烧三层跃动烛焰（外暖晕 + 摇曳橙金外焰 + 蓝白高温焰芯 + 烛芯火星）
       for (let ci = 0; ci < 5; ci++) {
         const ca = (ci / 5) * Math.PI * 2;
         const cr = ci === 0 ? 0 : sc * 0.25;
         const cBot = project(Math.cos(ca) * cr, -sc * 0.56, Math.sin(ca) * cr);
         const cTop = project(Math.cos(ca) * cr, -sc * 0.89, Math.sin(ca) * cr);
         if (!cBot || !cTop) continue;
+
+        // 蜡烛柱身与顶部微融蜡晕
         ctx.strokeStyle = `rgba(255, 246, 232, ${(0.92 * vis).toFixed(2)})`;
-        ctx.lineWidth = Math.max(3, 4.4 * cTop.depth);
+        ctx.lineWidth = Math.max(3, 4.6 * cTop.depth);
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(cBot.px, cBot.py); ctx.lineTo(cTop.px, cTop.py); ctx.stroke();
 
-        // 水滴烛焰
-        const sway = Math.sin(tSec * 4.5 + ci * 1.4) * 1.6;
-        const flH = 11 * cTop.depth;
-        const flW = 4.6 * cTop.depth;
-        ctx.fillStyle = `rgba(255, 190, 74, ${(0.95 * vis).toFixed(2)})`;
+        // 独立多频空气扰动：模拟真实微风下火焰的呼吸伸缩与左右摇曳
+        const flicker = 0.86 + 0.22 * Math.sin(tSec * 9.6 + ci * 2.3) + 0.10 * Math.sin(tSec * 17.3 + ci * 4.1);
+        const sway = (Math.sin(tSec * 6.8 + ci * 1.7) * 2.6 + Math.sin(tSec * 13.5 + ci * 3.1) * 1.1) * cTop.depth;
+        const leanMid = sway * 0.48;
+        const flH = 18.5 * cTop.depth * flicker;
+        const flW = 6.2 * cTop.depth * (0.94 + 0.12 * Math.cos(tSec * 11.2 + ci));
+
+        // 1) 温暖呼吸烛光外晕（照亮周围糖霜与夜空）
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const haloR = flH * 2.15;
+        const halo = ctx.createRadialGradient(cTop.px + leanMid * 0.4, cTop.py - flH * 0.45, 1, cTop.px + leanMid * 0.4, cTop.py - flH * 0.45, Math.max(8, haloR));
+        halo.addColorStop(0, `rgba(255, 214, 112, ${(0.52 * flicker * vis).toFixed(2)})`);
+        halo.addColorStop(0.42, `rgba(255, 134, 48, ${(0.24 * flicker * vis).toFixed(2)})`);
+        halo.addColorStop(1, 'rgba(255, 92, 24, 0)');
+        ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.moveTo(cTop.px + sway, cTop.py - flH - 2);
-        ctx.quadraticCurveTo(cTop.px + flW, cTop.py - flH * 0.35, cTop.px, cTop.py - 1);
-        ctx.quadraticCurveTo(cTop.px - flW, cTop.py - flH * 0.35, cTop.px + sway, cTop.py - flH - 2);
+        ctx.arc(cTop.px + leanMid * 0.4, cTop.py - flH * 0.45, haloR, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
+
+        // 2) 外层橙金跃动火焰舌（左右非对称贝塞尔摇曳）
+        const outerGrad = ctx.createLinearGradient(cTop.px, cTop.py, cTop.px + sway, cTop.py - flH);
+        outerGrad.addColorStop(0, `rgba(255, 128, 36, ${(0.94 * vis).toFixed(2)})`);
+        outerGrad.addColorStop(0.55, `rgba(255, 202, 72, ${(0.96 * vis).toFixed(2)})`);
+        outerGrad.addColorStop(1, `rgba(255, 244, 178, ${(0.72 * vis).toFixed(2)})`);
+        ctx.fillStyle = outerGrad;
         ctx.beginPath();
-        ctx.arc(cTop.px + sway * 0.4, cTop.py - flH * 0.38, flW * 0.42, 0, Math.PI * 2);
+        ctx.moveTo(cTop.px, cTop.py - 1);
+        ctx.bezierCurveTo(cTop.px + flW * 1.15, cTop.py - flH * 0.28, cTop.px + flW * 0.65 + leanMid, cTop.py - flH * 0.72, cTop.px + sway, cTop.py - flH - 2);
+        ctx.bezierCurveTo(cTop.px - flW * 0.65 + leanMid, cTop.py - flH * 0.72, cTop.px - flW * 1.15, cTop.py - flH * 0.28, cTop.px, cTop.py - 1);
         ctx.fill();
+
+        // 3) 内层白金高温内焰 + 底部微蓝焰芯
+        ctx.fillStyle = `rgba(255, 254, 242, ${(0.98 * vis).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(cTop.px, cTop.py - 2);
+        ctx.quadraticCurveTo(cTop.px + flW * 0.52 + leanMid * 0.35, cTop.py - flH * 0.32, cTop.px + sway * 0.55, cTop.py - flH * 0.68);
+        ctx.quadraticCurveTo(cTop.px - flW * 0.52 + leanMid * 0.35, cTop.py - flH * 0.32, cTop.px, cTop.py - 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(132, 206, 255, ${(0.58 * vis).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(cTop.px, cTop.py - flH * 0.14, flW * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
     } else if (this.effect === 'moon') {
-      // 实心饱满 3D 新月立体剪影（精确外弧 + 内凹弧闭合填充 + 锐利双亮边）
+      // 实心饱满 3D 新月立体剪影（随潮汐轻盈起伏 + 环月彗星实时拖尾掠过！）
+      const bobY = Math.sin(tSec * 1.25) * sc * 0.048;
       const outerR = sc * 0.92, innerR = sc * 0.68;
-      const ox = -sc * 0.08, oy = -sc * 0.06;
+      const ox = -sc * 0.08, oy = -sc * 0.06 + bobY;
       const ix = sc * 0.36, iy = -sc * 0.15;
       // 求两圆交点角度（精确生成月牙尖角）
       const outerPts = [], innerPts = [];
@@ -1954,7 +2075,7 @@ class MiniParticleEngine {
         }
       }
       if (outerPts.length > 6 && innerPts.length > 4) {
-        const mCenter = project(-sc * 0.45, sc * 0.12, 0);
+        const mCenter = project(-sc * 0.45, sc * 0.12 + bobY, 0);
         const mg = mCenter
           ? ctx.createRadialGradient(mCenter.px, mCenter.py, 4, mCenter.px, mCenter.py, sc * 1.05 * mCenter.depth)
           : null;
@@ -1977,15 +2098,44 @@ class MiniParticleEngine {
         ctx.stroke();
       }
 
+      // 绕月倾斜星轨实时滑行的流星彗尾
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const cometHead = tSec * 1.35;
+      const cRad = sc * 1.18;
+      const tilt = 0.38;
+      let prevC = null;
+      for (let s = 18; s >= 0; s--) {
+        const u = 1 - s / 18;
+        const a = cometHead - s * 0.065;
+        const cx3 = Math.cos(a) * cRad;
+        const cz3 = Math.sin(a) * cRad;
+        const cy3 = cx3 * Math.sin(tilt) + cz3 * 0.18 + bobY * 0.4;
+        const pr = project(cx3, cy3, cz3);
+        if (pr && prevC) {
+          ctx.strokeStyle = `rgba(216, 242, 255, ${(u * u * 0.92 * vis).toFixed(2)})`;
+          ctx.lineWidth = (0.8 + u * 3.0) * pr.depth;
+          ctx.beginPath(); ctx.moveTo(prevC.px, prevC.py); ctx.lineTo(pr.px, pr.py); ctx.stroke();
+        }
+        if (s === 0 && pr) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.98 * vis).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(pr.px, pr.py, 3.8 * pr.depth, 0, Math.PI * 2); ctx.fill();
+        }
+        prevC = pr;
+      }
+      ctx.restore();
+
     } else if (this.effect === 'rose') {
-      // 1. 翡翠花茎与双叶实体剪影
+      // 1. 翡翠花茎与双叶实体剪影（微风轻晃）
+      const stemSway = Math.sin(tSec * 1.25) * sc * 0.03;
+      const bloomBreath = Math.sin(tSec * 1.35) * 0.16;
       ctx.strokeStyle = `rgba(74, 208, 148, ${(0.78 * vis).toFixed(2)})`;
       ctx.lineWidth = 3.0;
       ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i <= 14; i++) {
         const u = i / 14;
-        const p = project(Math.sin(u * Math.PI * 1.15) * sc * 0.08, sc * 0.04 + u * sc * 1.02, Math.cos(u * Math.PI) * sc * 0.04);
+        const p = project(Math.sin(u * Math.PI * 1.15) * sc * 0.08 + stemSway * (1 - u), sc * 0.04 + u * sc * 1.02, Math.cos(u * Math.PI) * sc * 0.04);
         if (!p) continue;
         if (i === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
       }
@@ -1993,10 +2143,11 @@ class MiniParticleEngine {
 
       for (const side of [-1, 1]) {
         const ly0 = side < 0 ? sc * 0.42 : sc * 0.62;
-        const p0 = project(side * sc * 0.06, ly0, sc * 0.03);
-        const p1 = project(side * sc * 0.28, ly0 - sc * 0.16, sc * 0.09);
-        const p2 = project(side * sc * 0.52, ly0 - sc * 0.14, sc * 0.04);
-        const p3 = project(side * sc * 0.28, ly0 + sc * 0.02, -sc * 0.02);
+        const leafNod = Math.sin(tSec * 1.8 + side) * sc * 0.025;
+        const p0 = project(side * sc * 0.06 + stemSway * 0.5, ly0, sc * 0.03);
+        const p1 = project(side * sc * 0.28 + stemSway * 0.5, ly0 - sc * 0.16 + leafNod, sc * 0.09);
+        const p2 = project(side * sc * 0.52 + stemSway * 0.5, ly0 - sc * 0.14 + leafNod * 1.4, sc * 0.04);
+        const p3 = project(side * sc * 0.28 + stemSway * 0.5, ly0 + sc * 0.02 + leafNod * 0.6, -sc * 0.02);
         if (p0 && p1 && p2 && p3) {
           ctx.fillStyle = `rgba(42, 146, 102, ${(0.56 * vis).toFixed(2)})`;
           ctx.strokeStyle = `rgba(148, 246, 198, ${(0.72 * vis).toFixed(2)})`;
@@ -2010,13 +2161,13 @@ class MiniParticleEngine {
         }
       }
 
-      // 2. 18 片按深度排序的 3D 立体玫瑰花瓣（从后向前叠加，一眼立辨丝绒水晶玫瑰！）
+      // 2. 18 片按深度排序的 3D 立体玫瑰花瓣（随花期节律缓缓舒展绽放与吐息！）
       const petals = [];
       for (let pi = 0; pi < 18; pi++) {
         const ringT = pi / 17;
         const baseAng = pi * 2.3999632;
         const baseRad = sc * (0.10 + ringT * 0.50);
-        const tiltOut = 0.26 + ringT * 0.90;
+        const tiltOut = 0.26 + ringT * 0.90 + bloomBreath * (0.28 + ringT * 0.72);
         const pH = sc * (0.30 + ringT * 0.24);
         const pW = sc * (0.20 + ringT * 0.22);
         const pts = [];
@@ -2028,7 +2179,7 @@ class MiniParticleEngine {
           const radial = baseRad + u * pH * Math.sin(tiltOut);
           const py = -sc * 0.14 - u * pH * Math.cos(tiltOut) + ringT * sc * 0.12;
           const ang = baseAng + (v * pW) / Math.max(radial, sc * 0.14);
-          const pr = project(Math.cos(ang) * radial, py, Math.sin(ang) * radial);
+          const pr = project(Math.cos(ang) * radial + stemSway, py, Math.sin(ang) * radial);
           if (pr) { pts.push(pr); zSum += pr.z2; }
         }
         if (pts.length === outline.length) petals.push({ pts, zAvg: zSum / pts.length, ringT });
@@ -2061,14 +2212,15 @@ class MiniParticleEngine {
       }
 
     } else if (this.effect === 'butterfly') {
-      // 幻紫星蝶：实时 3D 扇动双翼 + 彩色琉璃渐变翼面 + 辐射翅脉 + 眼斑 + 触角
-      const flap = Math.sin(tSec * 2.8) * 0.42;
+      // 幻紫星蝶：实时 3D 扇动双翼 + 随扑翼同步上下悬停起伏 + 彩色琉璃翼面与翅脉
+      const flap = Math.sin(tSec * 2.8) * 0.44;
+      const bobY = -Math.sin(tSec * 2.8 - 0.72) * sc * 0.075;
       const cF = Math.cos(flap), sF = Math.sin(flap);
       const projWing = (x, y, z, side) => {
         const ax = Math.abs(x);
         const wx = side * ax * cF;
         const wz = z + ax * sF;
-        return project(wx, y, wz);
+        return project(wx, y + bobY, wz);
       };
 
       const drawHalfWing = (side, isUpper) => {
@@ -2143,9 +2295,9 @@ class MiniParticleEngine {
         drawHalfWing(side, true);
       }
 
-      // 纤细星光蝶身 + 弧形金触角
-      const bTop = project(0, -sc * 0.34, sc * 0.03);
-      const bBot = project(0, sc * 0.56, sc * 0.03);
+      // 纤细星光蝶身 + 弧形金触角（随扑翼悬停同步起伏）
+      const bTop = project(0, -sc * 0.34 + bobY, sc * 0.03);
+      const bBot = project(0, sc * 0.56 + bobY, sc * 0.03);
       if (bTop && bBot) {
         ctx.strokeStyle = `rgba(255, 240, 255, ${(0.92 * vis).toFixed(2)})`;
         ctx.lineWidth = Math.max(3.5, 5.2 * bTop.depth);
@@ -2153,9 +2305,9 @@ class MiniParticleEngine {
         ctx.beginPath(); ctx.moveTo(bTop.px, bTop.py); ctx.lineTo(bBot.px, bBot.py); ctx.stroke();
       }
       for (const side of [-1, 1]) {
-        const a0 = project(side * sc * 0.03, -sc * 0.32, sc * 0.04);
-        const a1 = project(side * sc * 0.14, -sc * 0.58, sc * 0.04);
-        const a2 = project(side * sc * 0.27, -sc * 0.66, sc * 0.04);
+        const a0 = project(side * sc * 0.03, -sc * 0.32 + bobY, sc * 0.04);
+        const a1 = project(side * sc * 0.14, -sc * 0.58 + bobY, sc * 0.04);
+        const a2 = project(side * sc * 0.27, -sc * 0.66 + bobY, sc * 0.04);
         if (a0 && a1 && a2) {
           ctx.strokeStyle = `rgba(255, 224, 158, ${(0.88 * vis).toFixed(2)})`;
           ctx.lineWidth = 1.5;
@@ -2166,11 +2318,13 @@ class MiniParticleEngine {
       }
 
     } else if (this.effect === 'koi') {
-      // 太极双锦鲤实体流线鱼身 + 扇形飘逸丝纱尾鳍 + 同心金色水纹涟漪
+      // 太极双锦鲤：真实绕池游动推进 + 头尾 S 形波浪摆尾 + 动态扩散金色水波涟漪
       for (let ri = 0; ri < 3; ri++) {
-        const rRad = sc * (0.45 + ri * 0.34);
-        ctx.strokeStyle = `rgba(255, 214, 134, ${((0.32 - ri * 0.08) * vis).toFixed(2)})`;
-        ctx.lineWidth = 1.2;
+        const rep = (tSec * 0.34 + ri / 3) % 1.0;
+        const rRad = sc * (0.28 + rep * 1.04);
+        const rAlpha = Math.sin(rep * Math.PI) * 0.44 * vis;
+        ctx.strokeStyle = `rgba(255, 214, 134, ${rAlpha.toFixed(2)})`;
+        ctx.lineWidth = 1.35 * (1 - rep * 0.45);
         ctx.beginPath();
         for (let s = 0; s <= 36; s++) {
           const a = (s / 36) * Math.PI * 2;
@@ -2182,8 +2336,9 @@ class MiniParticleEngine {
         ctx.stroke();
       }
 
+      const swimAdvance = tSec * 0.55;
       for (let fi = 0; fi < 2; fi++) {
-        const baseAng = fi * Math.PI;
+        const baseAng = fi * Math.PI - swimAdvance;
         const yOff = fi === 0 ? -sc * 0.16 : sc * 0.12;
         const leftEdge = [], rightEdge = [];
         for (let s = 0; s <= 24; s++) {
@@ -2191,9 +2346,10 @@ class MiniParticleEngine {
           const theta = baseAng + u * 2.25;
           const isTail = u > 0.66;
           const halfW = isTail
-            ? sc * (0.04 + Math.pow((u - 0.66) / 0.34, 1.2) * 0.24)
+            ? sc * (0.04 + Math.pow((u - 0.66) / 0.34, 1.2) * 0.25)
             : sc * Math.sin(Math.pow(u / 0.66, 0.72) * Math.PI) * 0.19;
-          const wave = Math.sin(u * 8.5 + tSec * 3.0 + fi * Math.PI) * sc * 0.04 * u;
+          // 行波摆动：自鱼头向尾鳍传递的真实 S 形游动波
+          const wave = Math.sin(u * 9.0 - tSec * 5.2 + fi * Math.PI) * sc * 0.068 * Math.pow(u, 0.85);
           const rC = sc * 0.64 + wave;
           const py = yOff + Math.sin(theta * 2) * sc * 0.12;
           const pL = project(Math.cos(theta) * (rC - halfW), py, Math.sin(theta) * (rC - halfW));
@@ -2219,8 +2375,35 @@ class MiniParticleEngine {
       }
 
     } else if (this.effect === 'heart') {
-      // 星环之心：饱满立体多面宝石红心（随心跳律动呼吸）+ 切面高光棱线
-      const beat = 1 + 0.036 * Math.pow(Math.max(0, Math.sin(tSec * 2.1)), 4);
+      // 星环之心：真实双拍「扑通-扑通」心跳律动 + 扩散 3D 心跳光波环
+      const hbPh = tSec * 2.6;
+      const beat = 1 + 0.055 * Math.pow(Math.max(0, Math.sin(hbPh)), 6) + 0.032 * Math.pow(Math.max(0, Math.sin(hbPh - 0.55)), 8);
+
+      // 向外扩散的心跳能量光波环
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let wi = 0; wi < 2; wi++) {
+        const wProg = (tSec * 0.42 + wi * 0.5) % 1.0;
+        const wScale = 0.92 + wProg * 0.55;
+        const wAlpha = (1 - wProg) * (1 - wProg) * 0.45 * vis;
+        if (wAlpha > 0.02) {
+          ctx.strokeStyle = `rgba(255, 178, 218, ${wAlpha.toFixed(2)})`;
+          ctx.lineWidth = 1.8 * (1 - wProg * 0.5);
+          ctx.beginPath();
+          for (let i = 0; i <= 36; i++) {
+            const t = (i / 36) * Math.PI * 2;
+            const hx = (16 * Math.pow(Math.sin(t), 3) / 17.5) * sc * wScale;
+            const hy = (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.5) * sc * wScale - sc * 0.12;
+            const pr = project(hx, hy, 0);
+            if (!pr) continue;
+            if (i === 0) ctx.moveTo(pr.px, pr.py); else ctx.lineTo(pr.px, pr.py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
       const rim = [];
       for (let i = 0; i <= 48; i++) {
         const t = (i / 48) * Math.PI * 2;
@@ -2270,11 +2453,32 @@ class MiniParticleEngine {
       }
 
     } else if (this.effect === 'lotus') {
-      // 莲池星灯：3 层按深度排序的 3D 立体玉莲花瓣 + 金蕊莲心 + 翠玉莲叶盘
+      // 莲池星灯：莲花随水波轻盈浮沉 + 三层莲瓣缓缓绽放吐息 + 扩散碧波水环
+      const bobY = Math.sin(tSec * 1.45) * sc * 0.042;
+      const bloomOpen = Math.sin(tSec * 1.25) * 0.14;
+
+      // 3 道向外持续扩散的碧光池水涟漪
+      for (let ri = 0; ri < 3; ri++) {
+        const rep = (tSec * 0.30 + ri / 3) % 1.0;
+        const rRad = sc * (0.98 + rep * 0.62);
+        const rAlpha = Math.sin(rep * Math.PI) * 0.42 * vis;
+        ctx.strokeStyle = `rgba(148, 248, 218, ${rAlpha.toFixed(2)})`;
+        ctx.lineWidth = 1.3 * (1 - rep * 0.45);
+        ctx.beginPath();
+        for (let i = 0; i <= 32; i++) {
+          const a = (i / 32) * Math.PI * 2;
+          const pr = project(Math.cos(a) * rRad, sc * 0.42, Math.sin(a) * rRad);
+          if (!pr) continue;
+          if (i === 0) ctx.moveTo(pr.px, pr.py); else ctx.lineTo(pr.px, pr.py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
       const padPts = [];
       for (let i = 0; i <= 32; i++) {
         const a = (i / 32) * Math.PI * 2;
-        const pr = project(Math.cos(a) * sc * 1.12, sc * 0.40, Math.sin(a) * sc * 1.12);
+        const pr = project(Math.cos(a) * sc * 1.12, sc * 0.40 + bobY * 0.6, Math.sin(a) * sc * 1.12);
         if (pr) padPts.push(pr);
       }
       if (padPts.length > 8) {
@@ -2291,9 +2495,9 @@ class MiniParticleEngine {
 
       const lPetals = [];
       const lTiers = [
-        { count: 10, open: 1.22, len: sc * 0.96, wid: sc * 0.30, y0: sc * 0.30, col: [66, 178, 160], rim: [196, 255, 240] },
-        { count: 8, open: 0.86, len: sc * 0.82, wid: sc * 0.28, y0: sc * 0.22, col: [216, 126, 174], rim: [255, 224, 240] },
-        { count: 6, open: 0.48, len: sc * 0.62, wid: sc * 0.22, y0: sc * 0.14, col: [242, 186, 118], rim: [255, 246, 212] }
+        { count: 10, open: 1.22 + bloomOpen * 1.1, len: sc * 0.96, wid: sc * 0.30, y0: sc * 0.30 + bobY, col: [66, 178, 160], rim: [196, 255, 240] },
+        { count: 8, open: 0.86 + bloomOpen * 0.85, len: sc * 0.82, wid: sc * 0.28, y0: sc * 0.22 + bobY, col: [216, 126, 174], rim: [255, 224, 240] },
+        { count: 6, open: 0.48 + bloomOpen * 0.55, len: sc * 0.62, wid: sc * 0.22, y0: sc * 0.14 + bobY, col: [242, 186, 118], rim: [255, 246, 212] }
       ];
       lTiers.forEach((td, ti) => {
         for (let pi = 0; pi < td.count; pi++) {
@@ -2324,12 +2528,13 @@ class MiniParticleEngine {
         ctx.fill();
         ctx.stroke();
       }
-      // 中央金蕊莲心发光球
-      const coreP = project(0, -sc * 0.06, 0);
+      // 中央金蕊莲心发光球（随呼吸明暗脉动）
+      const coreP = project(0, -sc * 0.06 + bobY, 0);
       if (coreP) {
-        const cr = sc * 0.20 * coreP.depth;
+        const pulse = 0.88 + 0.18 * Math.sin(tSec * 2.4);
+        const cr = sc * 0.22 * coreP.depth * pulse;
         const cg = ctx.createRadialGradient(coreP.px, coreP.py, 2, coreP.px, coreP.py, Math.max(6, cr));
-        cg.addColorStop(0, `rgba(255, 252, 224, ${(0.95 * vis).toFixed(2)})`);
+        cg.addColorStop(0, `rgba(255, 252, 224, ${(0.96 * vis).toFixed(2)})`);
         cg.addColorStop(0.55, `rgba(248, 200, 96, ${(0.76 * vis).toFixed(2)})`);
         cg.addColorStop(1, 'rgba(248, 180, 72, 0)');
         ctx.fillStyle = cg;
@@ -2339,28 +2544,120 @@ class MiniParticleEngine {
       }
 
     } else {
-      // 万象焰火：连续发光抛物线焰火轨迹（告别孤立散点，一眼立辨盛放烟花！）
+      // 万象焰火：4 组交错 3D 物理烟花全过程（湖面升空彗尾 → 顶点爆闪冲击环 → 3D 球形盛放 → 重力垂柳下落 → 星闪熄灭）
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
-      const { r, g, b } = this.rgb;
-      for (const ray of this.fireworkRays) {
-        const p0 = project(ray.dx * ray.maxLen * 0.08, -sc * 0.14 + ray.dy * ray.maxLen * 0.08, ray.dz * ray.maxLen * 0.08);
-        const pMid = project(ray.dx * ray.maxLen * 0.56, -sc * 0.14 + ray.dy * ray.maxLen * 0.56 + sc * (ray.isInner ? 0.03 : 0.09), ray.dz * ray.maxLen * 0.56);
-        const pEnd = project(ray.dx * ray.maxLen, -sc * 0.14 + ray.dy * ray.maxLen + sc * (ray.isInner ? 0.10 : 0.30), ray.dz * ray.maxLen);
-        if (!p0 || !pMid || !pEnd) continue;
-        const depthFade = Math.max(0.24, Math.min(0.95, 0.72 - pEnd.z2 / (sc * 2.6)));
-        const grad = ctx.createLinearGradient(p0.px, p0.py, pEnd.px, pEnd.py);
-        grad.addColorStop(0, `rgba(255,255,255,${(0.08 * vis * depthFade).toFixed(2)})`);
-        grad.addColorStop(0.55, ray.isInner
-          ? `rgba(255,196,216,${(0.45 * vis * depthFade).toFixed(2)})`
-          : `rgba(${r},${g},${b},${(0.42 * vis * depthFade).toFixed(2)})`);
-        grad.addColorStop(1, `rgba(255,252,238,${(0.92 * vis * depthFade).toFixed(2)})`);
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = (ray.isInner ? 1.4 : 1.7) * pEnd.depth;
-        ctx.beginPath();
-        ctx.moveTo(p0.px, p0.py);
-        ctx.quadraticCurveTo(pMid.px, pMid.py, pEnd.px, pEnd.py);
-        ctx.stroke();
+      const launchY = sc * 1.12;
+      const launchDur = 0.24;
+
+      for (const b of this.liveBursts) {
+        const ph = b.phase;
+        const [cr, cg, cb] = b.col;
+        const [ir, ig, ib] = b.innerCol;
+
+        if (ph < launchDur) {
+          // 阶段 1：礼花弹从湖面垂直升空，拖出明亮金尾与火光倒影
+          const u = ph / launchDur;
+          const ease = 1 - Math.pow(1 - u, 2.25);
+          const curY = launchY + (b.oy - launchY) * ease;
+          const tailU = Math.max(0, u - 0.18);
+          const tailEase = 1 - Math.pow(1 - tailU, 2.25);
+          const tailY = launchY + (b.oy - launchY) * tailEase;
+          const wobble = Math.sin(u * 14 + b.baseOx) * sc * 0.018;
+
+          const pHead = project(b.ox + wobble, curY, b.oz);
+          const pTail = project(b.ox, tailY, b.oz);
+          if (pHead && pTail) {
+            const tg = ctx.createLinearGradient(pTail.px, pTail.py, pHead.px, pHead.py);
+            tg.addColorStop(0, 'rgba(255, 198, 96, 0)');
+            tg.addColorStop(0.65, `rgba(${cr}, ${cg}, ${cb}, ${(0.68 * vis).toFixed(2)})`);
+            tg.addColorStop(1, `rgba(255, 255, 245, ${(0.98 * vis).toFixed(2)})`);
+            ctx.strokeStyle = tg;
+            ctx.lineWidth = Math.max(1.8, 3.0 * pHead.depth);
+            ctx.beginPath();
+            ctx.moveTo(pTail.px, pTail.py);
+            ctx.lineTo(pHead.px, pHead.py);
+            ctx.stroke();
+
+            // 炽白升空弹头火球
+            const hr = 7.5 * pHead.depth;
+            const hg = ctx.createRadialGradient(pHead.px, pHead.py, 0.5, pHead.px, pHead.py, hr);
+            hg.addColorStop(0, `rgba(255,255,255,${(1.0 * vis).toFixed(2)})`);
+            hg.addColorStop(0.45, `rgba(255,222,138,${(0.75 * vis).toFixed(2)})`);
+            hg.addColorStop(1, 'rgba(255,160,64,0)');
+            ctx.fillStyle = hg;
+            ctx.beginPath();
+            ctx.arc(pHead.px, pHead.py, hr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          continue;
+        }
+
+        // 阶段 2：顶点爆闪 + 3D 球形盛放 + 空气阻力减速 + 重力垂柳下落 + 尾段频闪消散
+        const bt = (ph - launchDur) / (1 - launchDur); // 0..1
+        const expand = 1 - Math.exp(-bt * 4.4);
+        const tailBt = Math.max(0, bt - 0.16);
+        const tailExpand = 1 - Math.exp(-tailBt * 4.4);
+        const droop = bt * bt * sc * 0.52;
+        const tailDroop = tailBt * tailBt * sc * 0.52;
+        const fade = bt < 0.10 ? (bt / 0.10) : Math.pow(Math.max(0, 1 - (bt - 0.10) / 0.90), 1.35);
+
+        // 瞬间顶点爆闪球与扩散光环（bt < 0.18）
+        if (bt < 0.18) {
+          const pCenter = project(b.ox, b.oy, b.oz);
+          if (pCenter) {
+            const fu = bt / 0.18;
+            const flashR = sc * b.scale * (0.18 + fu * 0.58) * pCenter.depth;
+            const fa = (1 - fu) * (1 - fu) * 0.92 * vis;
+            const fg = ctx.createRadialGradient(pCenter.px, pCenter.py, 2, pCenter.px, pCenter.py, Math.max(8, flashR));
+            fg.addColorStop(0, `rgba(255,255,255,${fa.toFixed(2)})`);
+            fg.addColorStop(0.42, `rgba(${cr},${cg},${cb},${(fa * 0.58).toFixed(2)})`);
+            fg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.arc(pCenter.px, pCenter.py, flashR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (fade <= 0.03) continue;
+        for (const rd of b.rayDirs) {
+          const len = rd.isInner ? rd.maxLen * 0.54 : rd.maxLen;
+          const d0 = len * tailExpand;
+          const d1 = len * expand;
+          const midT = (tailBt + bt) * 0.5;
+          const dM = len * (1 - Math.exp(-midT * 4.4));
+          const droopM = midT * midT * sc * 0.52;
+
+          const p0 = project(b.ox + rd.dx * d0, b.oy + rd.dy * d0 + tailDroop, b.oz + rd.dz * d0);
+          const pM = project(b.ox + rd.dx * dM, b.oy + rd.dy * dM + droopM, b.oz + rd.dz * dM);
+          const p1 = project(b.ox + rd.dx * d1, b.oy + rd.dy * d1 + droop, b.oz + rd.dz * d1);
+          if (!p0 || !pM || !p1) continue;
+
+          const strobe = bt > 0.56 ? (0.45 + 0.55 * Math.sin(tSec * 22 + rd.phase * 7)) : 1.0;
+          const depthFade = Math.max(0.28, Math.min(1.0, 0.78 - p1.z2 / (sc * 2.5)));
+          const alpha = fade * strobe * depthFade * vis;
+          const rc = rd.isInner ? ir : cr;
+          const gc = rd.isInner ? ig : cg;
+          const bc = rd.isInner ? ib : cb;
+
+          const grad = ctx.createLinearGradient(p0.px, p0.py, p1.px, p1.py);
+          grad.addColorStop(0, `rgba(${rc},${gc},${bc},0)`);
+          grad.addColorStop(0.55, `rgba(${rc},${gc},${bc},${(0.56 * alpha).toFixed(2)})`);
+          grad.addColorStop(1, `rgba(255,253,242,${(0.98 * alpha).toFixed(2)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = (rd.isInner ? 1.45 : 1.95) * p1.depth;
+          ctx.beginPath();
+          ctx.moveTo(p0.px, p0.py);
+          ctx.quadraticCurveTo(pM.px, pM.py, p1.px, p1.py);
+          ctx.stroke();
+
+          // 高亮燃烧焰星尖端
+          ctx.fillStyle = `rgba(255,254,244,${(0.95 * alpha).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(p1.px, p1.py, (rd.isInner ? 1.5 : 2.1) * p1.depth, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
@@ -2687,6 +2984,7 @@ class MiniParticleEngine {
       this.canvas.requestAnimationFrame((t) => this.tick(t));
       return;
     }
+    const dtSec = this.lastFrame ? Math.min(0.06, Math.max(0.016, (ts - this.lastFrame) * 0.001)) : 0.025;
     this.lastFrame = ts;
 
     const ctx = this.ctx;
@@ -2702,8 +3000,28 @@ class MiniParticleEngine {
       if (isFrontScene) {
         this.orbitRotY += 0.0070 + this.salvoBoost * 0.018;
       } else {
-        this.rotY += 0.0046 + this.salvoBoost * 0.016;
+        this.rotY += (this.effect === 'fireworks' ? 0.0024 : 0.0046) + this.salvoBoost * 0.016;
         this.orbitRotY = this.rotY;
+      }
+      // 推进万象焰火 4 组礼花的升空/爆破/下落循环时钟
+      if (this.effect === 'fireworks' && this.liveBursts.length) {
+        for (const b of this.liveBursts) {
+          b.phase += dtSec * (b.speed + this.salvoBoost * 0.12);
+          if (b.phase >= 1.0) {
+            b.phase -= 1.0;
+            b.ox = b.baseOx + (Math.random() - 0.5) * this.sc * 0.24;
+            b.oy = b.baseOy + (Math.random() - 0.5) * this.sc * 0.16;
+            b.oz = b.baseOz + (Math.random() - 0.5) * this.sc * 0.20;
+          }
+        }
+      }
+      // 推进各场景专属动态漂浮火星/花粉/水泡/星屑粒子池
+      for (const em of this.liveEmbers) {
+        em.age += dtSec * em.speed;
+        if (em.age >= 1.0) {
+          em.age -= 1.0;
+          em.angle = Math.random() * Math.PI * 2;
+        }
       }
     }
 
@@ -2799,34 +3117,198 @@ class MiniParticleEngine {
       this._drawSprite(ctx, this.sprites.bloom, pr.px, pr.py, bc.size * pr.depth * 1.15, bc.alpha * pulse * (1 - k * 0.45));
     }
 
-    const isButterfly = this.effect === 'butterfly';
-    const flapAngle = isButterfly ? Math.sin(tSec * 2.8) * 0.42 : 0;
+    const eff = this.effect;
+    const sc = this.sc;
+    const isButterfly = eff === 'butterfly';
+    const flapAngle = isButterfly ? Math.sin(tSec * 2.8) * 0.44 : 0;
     const cosFlap = Math.cos(flapAngle), sinFlap = Math.sin(flapAngle);
-    const heartBeat = this.effect === 'heart' ? (1 + 0.036 * Math.pow(Math.max(0, Math.sin(tSec * 2.1)), 4)) : 1;
+    const butterflyBob = isButterfly ? -Math.sin(tSec * 2.8 - 0.72) * sc * 0.075 : 0;
+    const hbPh = tSec * 2.6;
+    const heartBeat = eff === 'heart'
+      ? (1 + 0.055 * Math.pow(Math.max(0, Math.sin(hbPh)), 6) + 0.032 * Math.pow(Math.max(0, Math.sin(hbPh - 0.55)), 8))
+      : 1;
+    const lanternSwing = eff === 'nianshou' ? Math.sin(tSec * 1.55) * 0.13 : 0;
+    const cLan = Math.cos(lanternSwing), sLan = Math.sin(lanternSwing);
+    const tasselLag = eff === 'nianshou' ? Math.sin(tSec * 1.55 - 0.65) * 0.22 : 0;
+    const roseBreath = eff === 'rose' ? Math.sin(tSec * 1.35) * 0.16 : 0;
+    const roseSway = eff === 'rose' ? Math.sin(tSec * 1.25) * sc * 0.03 : 0;
+    const koiSwim = eff === 'koi' ? tSec * 0.55 : 0;
+    const lotusBob = eff === 'lotus' ? Math.sin(tSec * 1.45) * sc * 0.042 : 0;
+    const lotusBreath = eff === 'lotus' ? Math.sin(tSec * 1.25) * 0.14 : 0;
+    const moonBob = eff === 'moon' ? Math.sin(tSec * 1.25) * sc * 0.048 : 0;
+    const launchY = sc * 1.12;
+    const launchDur = 0.24;
 
     for (const p of this.points) {
-      let lx = p.tx + (p.sx - p.tx) * k;
-      let ly = p.ty + (p.sy - p.ty) * k;
-      let lz = p.tz + (p.sz - p.tz) * k;
-      if (isButterfly && p.wingSide && k < 0.7) {
-        const ax = Math.abs(lx);
+      let lx = p.tx;
+      let ly = p.ty;
+      let lz = p.tz;
+      let dynBright = 1.0;
+
+      if (k < 0.75) {
         const wBlend = 1 - k;
-        const fx = p.wingSide * ax * cosFlap;
-        const fz = lz + ax * sinFlap;
-        lx = lx + (fx - lx) * wBlend;
-        lz = lz + (fz - lz) * wBlend;
-      } else if (heartBeat !== 1 && k < 0.7) {
-        lx *= heartBeat;
-        ly = (ly + this.sc * 0.12) * heartBeat - this.sc * 0.12;
-        lz *= heartBeat;
+        if (eff === 'fireworks' && p.fwShell !== undefined) {
+          const b = this.liveBursts[p.fwShell];
+          if (b) {
+            if (b.phase < launchDur) {
+              // 升空阶段：星尘聚集成炙热升空彗尾随礼花弹直冲云霄
+              const u = b.phase / launchDur;
+              const trailPos = Math.max(0, u - p.fwU * 0.18);
+              const ease = 1 - Math.pow(1 - trailPos, 2.25);
+              const jitter = (1 - p.fwU) * 3.5;
+              lx = b.ox + p.fwDx * jitter;
+              ly = launchY + (b.oy - launchY) * ease + p.fwDy * jitter;
+              lz = b.oz + p.fwDz * jitter;
+              dynBright = p.fwU < 0.35 ? 1.15 : (1 - p.fwU) * 0.75;
+            } else {
+              // 绽放与下落阶段：随 3D 球形弹壳迅速扩散并受重力垂柳弯曲
+              const bt = (b.phase - launchDur) / (1 - launchDur);
+              const localBt = Math.max(0, bt - (1 - p.fwU) * 0.14);
+              const exp = 1 - Math.exp(-localBt * 4.4);
+              const dist = Math.pow(p.fwU, 0.78) * p.fwLen * exp;
+              const droop = localBt * localBt * sc * 0.52;
+              lx = b.ox + p.fwDx * dist;
+              ly = b.oy + p.fwDy * dist + droop;
+              lz = b.oz + p.fwDz * dist;
+              const fade = bt < 0.08 ? (bt / 0.08) : Math.pow(Math.max(0, 1 - (bt - 0.08) / 0.92), 1.3);
+              const strobe = bt > 0.54 ? (0.35 + 0.65 * Math.sin(tSec * 24 + p.phase * 6)) : 1.0;
+              dynBright = fade * strobe * (p.fwU > 0.8 ? 1.25 : 0.85);
+            }
+          }
+        } else if (eff === 'cake' && p.candleIdx !== undefined) {
+          // 蜡烛动态燃焰粒子：高频摇曳 + 向上升腾跃动
+          const ci = p.candleIdx;
+          const u = (p.flameU + tSec * 1.65) % 1.0;
+          const flicker = 0.86 + 0.24 * Math.sin(tSec * 9.6 + ci * 2.3);
+          const swayX = (Math.sin(tSec * 6.8 + ci * 1.7) * 3.8 + Math.sin(tSec * 14 + ci * 3.1) * 1.6) * u;
+          const swayZ = Math.cos(tSec * 5.9 + ci * 2.1) * 2.2 * u;
+          const rad = (1 - u) * 5.5;
+          lx = p.cx0 + swayX + Math.cos(p.phase + tSec * 8) * rad;
+          ly = -sc * 0.90 - u * sc * 0.24 * flicker;
+          lz = p.cz0 + swayZ + Math.sin(p.phase + tSec * 8) * rad;
+          dynBright = (1 - u * 0.55) * (0.85 + 0.35 * flicker);
+        } else if (eff === 'tree') {
+          const yNorm = Math.max(0, Math.min(1, (ly + sc * 1.0) / (sc * 2.0)));
+          const hw = Math.pow(1 - yNorm, 1.35);
+          lx += Math.sin(tSec * 1.45 + yNorm * 3.1) * hw * sc * 0.065 * wBlend;
+          lz += Math.cos(tSec * 1.15 + yNorm * 3.8) * hw * sc * 0.04 * wBlend;
+          const chase = Math.sin(tSec * 4.2 + yNorm * 7.5);
+          if (chase > 0.65) dynBright = 1.35;
+        } else if (eff === 'nianshou' && p.lanternPart) {
+          const pivotY = -sc * 0.56;
+          let ox = lx;
+          if (p.lanternPart === 2) ox += Math.sin(tasselLag) * sc * 0.22 * (p.tasselV || 0.5);
+          const dy = ly - pivotY;
+          lx = ox * cLan - dy * sLan;
+          ly = pivotY + ox * sLan + dy * cLan;
+        } else if (eff === 'rose' && p.bloomFactor) {
+          const exp = p.bloomFactor * roseBreath * sc * 0.28;
+          lx += Math.cos(p.petalAng) * exp + roseSway;
+          lz += Math.sin(p.petalAng) * exp;
+          ly += exp * 0.28;
+        } else if (isButterfly) {
+          ly += butterflyBob * wBlend;
+          if (p.wingSide) {
+            const ax = Math.abs(lx);
+            const fx = p.wingSide * ax * cosFlap;
+            const fz = lz + ax * sinFlap;
+            lx = lx + (fx - lx) * wBlend;
+            lz = lz + (fz - lz) * wBlend;
+          }
+        } else if (eff === 'koi' && p.koiFish) {
+          const theta = p.koiTheta - koiSwim;
+          const wave = Math.sin(p.koiU * 9.0 - tSec * 5.2 + (p.koiFish - 1) * Math.PI) * sc * 0.068 * Math.pow(p.koiU, 0.85);
+          const radial = sc * 0.64 + wave + p.koiRadOff;
+          lx = Math.cos(theta) * radial;
+          ly = p.koiBaseY + Math.sin(theta * 2) * sc * 0.12 + p.koiYOff;
+          lz = Math.sin(theta) * radial;
+        } else if (heartBeat !== 1) {
+          lx *= heartBeat;
+          ly = (ly + sc * 0.12) * heartBeat - sc * 0.12;
+          lz *= heartBeat;
+        } else if (eff === 'lotus') {
+          ly += lotusBob * wBlend;
+          if (p.lotusOpen) {
+            const exp = p.lotusOpen * lotusBreath * sc * 0.26;
+            lx += Math.cos(p.petalAng) * exp;
+            lz += Math.sin(p.petalAng) * exp;
+            ly += exp * 0.22;
+          }
+        } else if (eff === 'moon') {
+          ly += moonBob * wBlend;
+        }
       }
+
+      if (dynBright <= 0.03) continue;
+      lx = lx + (p.sx - lx) * k;
+      ly = ly + (p.sy - ly) * k;
+      lz = lz + (p.sz - lz) * k;
       const pr = project(lx, ly, lz);
       if (!pr) continue;
       // 强前后景深明暗对比，增强 3D 雕塑立体层次
-      const depthFade = Math.max(0.24, Math.min(1.0, 0.78 - pr.z2 / (this.sc * 2.1)));
+      const depthFade = Math.max(0.24, Math.min(1.0, 0.78 - pr.z2 / (sc * 2.1)));
       const tw = 0.62 + 0.38 * Math.sin(tSec * 3.1 + p.phase);
       const spSize = p.r * (p.core ? 3.2 : 2.5) * pr.depth;
-      this._drawSprite(ctx, p.core ? this.sprites.pin : this.sprites.dust, pr.px, pr.py, spSize, p.bright * depthFade * tw);
+      this._drawSprite(ctx, p.core ? this.sprites.pin : this.sprites.dust, pr.px, pr.py, spSize, p.bright * depthFade * tw * dynBright);
+    }
+
+    // 场景专属实时升腾动态微粒（烛火火星、蝶翼星粉、玫瑰金粉、锦鲤金泡、莲灯祈福星火、宫灯暖烬）
+    if (k < 0.75 && this.liveEmbers.length) {
+      const eVis = 1 - k * 1.25;
+      for (const em of this.liveEmbers) {
+        const u = em.age;
+        const env = Math.sin(u * Math.PI);
+        if (env <= 0.05) continue;
+        let ex = 0, ey = 0, ez = 0, useWarm = true;
+        if (eff === 'cake' && this.candleAnchors.length) {
+          const anc = this.candleAnchors[em.anchorIdx % this.candleAnchors.length];
+          const swirl = u * 4.5 + em.phase;
+          ex = anc.x + Math.cos(swirl) * sc * (0.02 + u * 0.14);
+          ey = anc.y - sc * 0.10 - u * sc * 0.76;
+          ez = anc.z + Math.sin(swirl) * sc * (0.02 + u * 0.14);
+        } else if (eff === 'butterfly') {
+          const side = em.anchorIdx % 2 === 0 ? -1 : 1;
+          ex = side * sc * (0.55 + u * 0.55) + Math.sin(u * 6 + em.phase) * sc * 0.08;
+          ey = -sc * 0.16 + butterflyBob + u * sc * 0.85;
+          ez = Math.cos(u * 5 + em.phase) * sc * 0.25;
+          useWarm = false;
+        } else if (eff === 'lotus') {
+          const a = em.angle + u * em.swirl * 0.7;
+          const r = sc * (0.14 + u * 0.48);
+          ex = Math.cos(a) * r;
+          ey = sc * 0.04 - u * sc * 1.15;
+          ez = Math.sin(a) * r;
+        } else if (eff === 'rose') {
+          const a = em.angle + u * em.swirl * 0.8;
+          const r = sc * (0.20 + (em.rad / sc) * 0.52);
+          ex = Math.cos(a) * r;
+          ey = sc * 0.36 - u * sc * 1.15;
+          ez = Math.sin(a) * r;
+        } else if (eff === 'koi') {
+          const a = em.angle - koiSwim * 0.6;
+          const r = sc * (0.35 + (em.rad / sc) * 0.55);
+          ex = Math.cos(a) * r;
+          ey = sc * 0.42 - u * sc * 1.05;
+          ez = Math.sin(a) * r;
+        } else {
+          const a = em.angle + u * em.swirl * 0.5;
+          ex = Math.cos(a) * em.rad * 0.85;
+          ey = sc * 0.68 - u * sc * 1.42;
+          ez = Math.sin(a) * em.rad * 0.85;
+          useWarm = eff === 'nianshou' || eff === 'fireworks';
+        }
+        const pr = project(ex, ey, ez);
+        if (!pr) continue;
+        const tw = 0.65 + 0.35 * Math.sin(tSec * 6.0 + em.phase);
+        this._drawSprite(
+          ctx,
+          useWarm ? this.sprites.warm : this.sprites.pin,
+          pr.px,
+          pr.py,
+          em.size * (useWarm ? 6.2 : 4.2) * pr.depth * (0.65 + 0.45 * env),
+          env * tw * 0.82 * eVis
+        );
+      }
     }
 
     if (k < 0.75) {
@@ -2835,11 +3317,18 @@ class MiniParticleEngine {
       ctx.globalAlpha = 1;
     }
 
-    const apexProj = project(this.apexPoint.x, this.apexPoint.y * (1 + k * 0.4), this.apexPoint.z);
-    if (apexProj) {
-      const flarePulse = 0.90 + 0.14 * Math.sin(tSec * 2.5) + this.salvoBoost * 0.35;
-      const flareSize = this.sc * 1.28 * apexProj.depth * flarePulse;
-      this._drawSprite(ctx, this.sprites.star, apexProj.px, apexProj.py - 3, flareSize, 1.0);
+    // 顶部星芒：万象焰火由真实礼花爆闪接管；其余场景同步跟随摆动/起伏，蛋糕缩小以免遮挡 5 支燃烧烛焰
+    if (eff !== 'fireworks') {
+      const apX = this.apexPoint.x + (eff === 'tree' ? Math.sin(tSec * 1.45) * sc * 0.075 * (1 - k) : (eff === 'rose' ? roseSway : 0));
+      const apY = this.apexPoint.y * (1 + k * 0.4) + (isButterfly ? butterflyBob : (eff === 'moon' ? moonBob : (eff === 'lotus' ? lotusBob : 0)));
+      const apZ = this.apexPoint.z + (eff === 'tree' ? Math.cos(tSec * 1.15) * sc * 0.045 * (1 - k) : 0);
+      const apexProj = project(apX, apY, apZ);
+      if (apexProj) {
+        const sizeScale = eff === 'cake' ? 0.56 : 1.24;
+        const flarePulse = 0.90 + 0.14 * Math.sin(tSec * 2.5) + this.salvoBoost * 0.35;
+        const flareSize = this.sc * sizeScale * apexProj.depth * flarePulse;
+        this._drawSprite(ctx, this.sprites.star, apexProj.px, apexProj.py - 3, flareSize, eff === 'cake' ? 0.72 : 1.0);
+      }
     }
 
     for (const s of this.snowflakes) {
