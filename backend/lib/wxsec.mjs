@@ -21,11 +21,21 @@ export function createWxSecurity({
   appSecret = process.env.WX_SECRET || '',
   publicBaseUrl = process.env.PUBLIC_BASE_URL || '',
   isProd = process.env.NODE_ENV === 'production',
+  useCloudOpenApi = false,
   fetchImpl = globalThis.fetch
 } = {}) {
   let cachedToken = '';
   let tokenExpiresAt = 0;
   let tokenInflight = null;
+
+  async function buildWxApiUrl(apiPath) {
+    if (useCloudOpenApi && !(appId && appSecret)) {
+      // 微信云托管「开放接口服务」内网免 access_token 直连
+      return `http://api.weixin.qq.com${apiPath}`;
+    }
+    const token = await getAccessToken();
+    return `https://api.weixin.qq.com${apiPath}?access_token=${encodeURIComponent(token)}`;
+  }
 
   async function getAccessToken() {
     if (!appId || !appSecret) return '';
@@ -61,7 +71,7 @@ export function createWxSecurity({
       return { ok: false, status: 'reject', reason: '内容未通过安全审核，请修改后重试' };
     }
 
-    const canCallWx = Boolean(appId && appSecret && openid && !openid.startsWith('dev_openid_'));
+    const canCallWx = Boolean(((appId && appSecret) || useCloudOpenApi) && openid && !openid.startsWith('dev_openid_'));
     if (!canCallWx) {
       if (isProd) {
         return { ok: false, status: 'reject', reason: '安全审核未配置或用户未登录，请稍后重试' };
@@ -70,9 +80,9 @@ export function createWxSecurity({
     }
 
     try {
-      const token = await getAccessToken();
+      const apiUrl = await buildWxApiUrl('/wxa/msg_sec_check');
       const res = await fetchImpl(
-        `https://api.weixin.qq.com/wxa/msg_sec_check?access_token=${encodeURIComponent(token)}`,
+        apiUrl,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -109,7 +119,7 @@ export function createWxSecurity({
       ? mediaUrl
       : (publicBaseUrl ? `${publicBaseUrl.replace(/\/+$/, '')}${mediaUrl}` : '');
 
-    const canCallWx = Boolean(appId && appSecret && openid && !openid.startsWith('dev_openid_') && /^https:\/\//i.test(fullUrl));
+    const canCallWx = Boolean(((appId && appSecret) || useCloudOpenApi) && openid && !openid.startsWith('dev_openid_') && /^https:\/\//i.test(fullUrl));
     if (!canCallWx) {
       if (isProd) {
         return { ok: false, status: 'reject', traceId: null, reason: '媒体安全检测未配置，暂不支持上传' };
@@ -118,9 +128,9 @@ export function createWxSecurity({
     }
 
     try {
-      const token = await getAccessToken();
+      const apiUrl = await buildWxApiUrl('/wxa/media_check_async');
       const res = await fetchImpl(
-        `https://api.weixin.qq.com/wxa/media_check_async?access_token=${encodeURIComponent(token)}`,
+        apiUrl,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -153,16 +163,16 @@ export function createWxSecurity({
         ? { ok: false, reason: 'Missing openid or templateId' }
         : { ok: true, devBypass: true };
     }
-    const canCallWx = Boolean(appId && appSecret && !openid.startsWith('dev_openid_'));
+    const canCallWx = Boolean(((appId && appSecret) || useCloudOpenApi) && !openid.startsWith('dev_openid_'));
     if (!canCallWx) {
       return isProd
         ? { ok: false, reason: 'WX_APPID / WX_SECRET not configured' }
         : { ok: true, devBypass: true };
     }
     try {
-      const token = await getAccessToken();
+      const apiUrl = await buildWxApiUrl('/cgi-bin/message/subscribe/send');
       const res = await fetchImpl(
-        `https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=${encodeURIComponent(token)}`,
+        apiUrl,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

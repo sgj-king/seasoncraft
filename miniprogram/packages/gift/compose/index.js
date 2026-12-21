@@ -1,6 +1,6 @@
 const { RELATIONS, WISH_SIGNS, getBlessing } = require('../utils/blessings');
 const { HANABI_PRESETS, BACKDROPS } = require('../utils/hanabi-templates');
-const { createGift, uploadAudioBase64, uploadImageBase64, getBaseUrl } = require('../../../utils/api');
+const { createGift, uploadMediaFile } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
 const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
 const { canUseVirtualPayment, requestGiftPackPayment } = require('../../../utils/payment');
@@ -232,26 +232,19 @@ Page({
   },
 
   uploadVoice(tempFilePath) {
-    if (!tempFilePath || !wx.getFileSystemManager) return;
+    if (!tempFilePath) return;
     this.setData({ isUploadingVoice: true, voiceUrl: '' });
-    wx.getFileSystemManager().readFile({
-      filePath: tempFilePath,
-      encoding: 'base64',
-      success: (r) => {
-        uploadAudioBase64(r.data, 'mp3')
-          .then((res) => {
-            this.setData({
-              voiceUrl: res && res.voiceUrl ? `${getBaseUrl()}${res.voiceUrl}` : '',
-              isUploadingVoice: false
-            });
-          })
-          .catch((err) => {
-            this.setData({ isUploadingVoice: false, voiceUrl: '' });
-            wx.showToast({ title: (err && err.message) || '语音上传失败', icon: 'none' });
-          });
-      },
-      fail: () => this.setData({ isUploadingVoice: false, voiceUrl: '' })
-    });
+    uploadMediaFile(tempFilePath, 'audio', 'mp3')
+      .then((res) => {
+        this.setData({
+          voiceUrl: (res && res.voiceUrl) || '',
+          isUploadingVoice: false
+        });
+      })
+      .catch((err) => {
+        this.setData({ isUploadingVoice: false, voiceUrl: '' });
+        wx.showToast({ title: (err && err.message) || '语音上传失败', icon: 'none' });
+      });
   },
 
   onTogglePlayVoice() {
@@ -284,26 +277,19 @@ Page({
       sizeType: ['compressed'],
       success: (res) => {
         const tempPath = res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
-        if (!tempPath || !wx.getFileSystemManager) return;
+        if (!tempPath) return;
         this.setData({ photoLocalPath: tempPath, photoUrl: '', isUploadingPhoto: true, publishStatus: 'idle', giftId: '' });
-        wx.getFileSystemManager().readFile({
-          filePath: tempPath,
-          encoding: 'base64',
-          success: (r) => {
-            uploadImageBase64(r.data, 'jpg')
-              .then((u) => {
-                this.setData({
-                  photoUrl: u && u.imageUrl ? `${getBaseUrl()}${u.imageUrl}` : '',
-                  isUploadingPhoto: false
-                });
-              })
-              .catch((err) => {
-                this.setData({ isUploadingPhoto: false, photoUrl: '' });
-                wx.showToast({ title: (err && err.message) || '照片上传失败', icon: 'none' });
-              });
-          },
-          fail: () => this.setData({ isUploadingPhoto: false, photoUrl: '' })
-        });
+        uploadMediaFile(tempPath, 'image', 'jpg')
+          .then((u) => {
+            this.setData({
+              photoUrl: (u && u.imageUrl) || '',
+              isUploadingPhoto: false
+            });
+          })
+          .catch((err) => {
+            this.setData({ isUploadingPhoto: false, photoUrl: '' });
+            wx.showToast({ title: (err && err.message) || '照片上传失败', icon: 'none' });
+          });
       }
     });
   },

@@ -1,5 +1,5 @@
 const { wxLogin } = require('./utils/api');
-const { getApiBase } = require('./utils/config');
+const { getApiBase, CLOUDRUN } = require('./utils/config');
 const { initPrivacyListener } = require('./utils/privacy');
 const { loadSerifFont } = require('./utils/font');
 const { syncFestivalsFromRemote } = require('./utils/festivals');
@@ -17,6 +17,9 @@ App({
   },
 
   onLaunch() {
+    if (CLOUDRUN.enabled && CLOUDRUN.env && wx.cloud && wx.cloud.init) {
+      wx.cloud.init({ env: CLOUDRUN.env, traceUser: true });
+    }
     initPrivacyListener();
     loadSerifFont();
 

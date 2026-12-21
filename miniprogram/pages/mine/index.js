@@ -1,7 +1,6 @@
 const {
   updateProfile,
-  uploadImageBase64,
-  getBaseUrl,
+  uploadMediaFile,
   fetchMyGifts,
   fetchReminders,
   createReminder,
@@ -84,27 +83,19 @@ Page({
     const tempPath = e.detail.avatarUrl;
     if (!tempPath) return;
     this.setData({ userInfo: { ...this.data.userInfo, avatarUrl: tempPath } });
-    if (wx.getFileSystemManager) {
-      wx.getFileSystemManager().readFile({
-        filePath: tempPath,
-        encoding: 'base64',
-        success: (r) => {
-          uploadImageBase64(r.data, 'jpg')
-            .then((u) => {
-              if (!u || !u.imageUrl) return;
-              const remoteAvatar = `${getBaseUrl()}${u.imageUrl}`;
-              const synced = { ...this.data.userInfo, avatarUrl: remoteAvatar };
-              app.globalData.userInfo = synced;
-              wx.setStorageSync('sc_user_info', synced);
-              this.setData({ userInfo: synced });
-              return updateProfile({ avatarUrl: remoteAvatar });
-            })
-            .catch((err) => {
-              wx.showToast({ title: (err && err.message) || '头像上传失败', icon: 'none' });
-            });
-        }
+    uploadMediaFile(tempPath, 'image', 'jpg')
+      .then((u) => {
+        if (!u || !u.imageUrl) return;
+        const remoteAvatar = u.imageUrl;
+        const synced = { ...this.data.userInfo, avatarUrl: remoteAvatar };
+        app.globalData.userInfo = synced;
+        wx.setStorageSync('sc_user_info', synced);
+        this.setData({ userInfo: synced });
+        return updateProfile({ avatarUrl: remoteAvatar });
+      })
+      .catch((err) => {
+        wx.showToast({ title: (err && err.message) || '头像上传失败', icon: 'none' });
       });
-    }
   },
 
   onNicknameBlur(e) {

@@ -1,8 +1,19 @@
-// 上线前请将 trial 与 release 替换为已 ICP 备案的 HTTPS 域名，并在小程序后台配置合法域名
+// 上线前：推荐优先使用微信云托管（下方 CLOUDRUN），也可改用已 ICP 备案的自建 HTTPS 域名
 const API_ENDPOINTS = {
   develop: 'http://127.0.0.1:3000',
   trial: 'https://api.example.com',
   release: 'https://api.example.com'
+};
+
+// 微信云托管配置（开通 3 个月免费试用后填写 env / service / coverBase 并将 enabled 设为 true）
+// 开启后：体验版与正式版自动走 wx.cloud.callContainer（免自购服务器与 HTTPS 域名），开发版仍默认连本地 127.0.0.1:3000；
+// 如需在开发者工具里也联调云托管，把 forceInDev 设为 true。
+const CLOUDRUN = {
+  enabled: false,
+  env: '',                // 云托管环境 ID，如 'prod-3gxxxxxxxx'
+  service: 'seasoncraft', // 云托管服务名
+  coverBase: '',          // 云存储封面根目录前缀（把 backend/public/covers 拖入云存储后填 cloud://环境ID.桶ID 或 COS HTTPS 域名，末尾不加 /）
+  forceInDev: false
 };
 
 // 流量主广告位 ID（开通累计 1000 UV 流量主后填入；留空时自动无感直通/隐藏）
@@ -43,23 +54,31 @@ function getEnvVersion() {
   }
 }
 
+function useCloudRun() {
+  if (!CLOUDRUN.enabled || !CLOUDRUN.env || !CLOUDRUN.service) return false;
+  if (getEnvVersion() === 'develop' && !CLOUDRUN.forceInDev) return false;
+  return Boolean(typeof wx !== 'undefined' && wx.cloud && wx.cloud.callContainer);
+}
+
 function getApiBase() {
   const env = getEnvVersion();
   const base = API_ENDPOINTS[env] || API_ENDPOINTS.release;
-  if (env !== 'develop' && /example\.com/i.test(base)) {
-    console.error('[SeasonCraft] 请先将 miniprogram/utils/config.js 中 trial/release 的 API_ENDPOINTS 替换为正式 HTTPS 域名');
+  if (!useCloudRun() && env !== 'develop' && /example\.com/i.test(base)) {
+    console.error('[SeasonCraft] 请先配置 CLOUDRUN（微信云托管）或将 API_ENDPOINTS 替换为正式 HTTPS 域名');
   }
   return base;
 }
 
 module.exports = {
   API_ENDPOINTS,
+  CLOUDRUN,
   AD_UNITS,
   SUBSCRIBE_TMPL_IDS,
   VIRTUAL_PAY,
   OFFICIAL_COVER_URL,
   SERIF_FONT_URL,
   getEnvVersion,
+  useCloudRun,
   getApiBase,
   // 祝福墙涉及多人 UGC，个人主体请保持 false；企业主体补齐对应社交类目后再开启
   ENABLE_WALL: false

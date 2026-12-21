@@ -1,7 +1,7 @@
 const { COVER_THEMES, PET_THEMES } = require('../utils/redpacket-templates');
 const { renderMotifScene, drawLantern } = require('../utils/motif-renderer');
 const { PENDANT_PRESETS } = require('../../../utils/cover-catalog');
-const { getBaseUrl } = require('../../../utils/api');
+const { getCoverBaseUrl, resolveMediaUrl, downloadCoverAsset } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
 const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
 const { track } = require('../../../utils/track');
@@ -55,7 +55,7 @@ function drawImageFullBleed(ctx, img, dx, dy, dw, dh, offsetX, offsetY, zoom = 1
 Page({
   data: {
     themeClass: 'theme-dark',
-    apiBase: getBaseUrl(),
+    apiBase: getCoverBaseUrl(),
     studioMode: 'cover', // cover | pet
     coverThemes: COVER_THEMES.slice(0, 30),
     petThemes: PET_THEMES.slice(0, 20),
@@ -172,18 +172,26 @@ Page({
 
   loadRemoteAssetIfNeeded(relPath) {
     if (!this.canvas || !relPath) return null;
-    const fullUrl = `${getBaseUrl()}${relPath}`;
+    const fullUrl = `${getCoverBaseUrl()}${relPath}`;
     if (this.remoteCoverCache[fullUrl]) return this.remoteCoverCache[fullUrl];
     if (!this.remoteLoadingMap[fullUrl]) {
       this.remoteLoadingMap[fullUrl] = true;
-      const img = this.canvas.createImage();
-      img.onload = () => {
-        this.remoteCoverCache[fullUrl] = img;
-        this.remoteLoadingMap[fullUrl] = false;
-        this.renderCover();
-      };
-      img.onerror = () => { this.remoteLoadingMap[fullUrl] = false; };
-      img.src = fullUrl;
+      resolveMediaUrl(fullUrl)
+        .then((resolvedUrl) => {
+          if (!this.canvas) {
+            this.remoteLoadingMap[fullUrl] = false;
+            return;
+          }
+          const img = this.canvas.createImage();
+          img.onload = () => {
+            this.remoteCoverCache[fullUrl] = img;
+            this.remoteLoadingMap[fullUrl] = false;
+            this.renderCover();
+          };
+          img.onerror = () => { this.remoteLoadingMap[fullUrl] = false; };
+          img.src = resolvedUrl;
+        })
+        .catch(() => { this.remoteLoadingMap[fullUrl] = false; });
     }
     return null;
   },
@@ -483,26 +491,19 @@ Page({
   _doSavePendant() {
     if (!this.data.activePendantUrl || this.data.pendantSaving) return;
     this.setData({ pendantSaving: true });
-    const fullUrl = `${getBaseUrl()}${this.data.activePendantUrl}`;
-    wx.downloadFile({
-      url: fullUrl,
-      success: (dl) => {
-        if (dl.statusCode !== 200 || !dl.tempFilePath) {
-          this.setData({ pendantSaving: false });
-          wx.showToast({ title: '挂件下载失败', icon: 'none' });
-          return;
-        }
+    downloadCoverAsset(this.data.activePendantUrl)
+      .then((tempFilePath) => {
         ensureScope('scope.writePhotosAlbum', {
           title: '需要保存到相册权限',
           content: '开启后可直接保存 1053×1746 透明破框挂件 PNG 到手机相册。'
         }).then((perm) => {
           if (!perm.ok) {
             this.setData({ pendantSaving: false });
-            wx.previewImage({ urls: [dl.tempFilePath] });
+            wx.previewImage({ urls: [tempFilePath] });
             return;
           }
           wx.saveImageToPhotosAlbum({
-            filePath: dl.tempFilePath,
+            filePath: tempFilePath,
             success: () => {
               this.setData({ pendantSaving: false });
               track('pendant_save', { key: this.data.pendantKey });
@@ -510,16 +511,15 @@ Page({
             },
             fail: () => {
               this.setData({ pendantSaving: false });
-              wx.previewImage({ urls: [dl.tempFilePath] });
+              wx.previewImage({ urls: [tempFilePath] });
             }
           });
         });
-      },
-      fail: () => {
+      })
+      .catch(() => {
         this.setData({ pendantSaving: false });
         wx.showToast({ title: '挂件下载失败', icon: 'none' });
-      }
-    });
+      });
   },
 
   onSavePendant() {

@@ -1,7 +1,7 @@
 const { HanabiSimulatorEngine } = require('../utils/hanabi-engine');
 const { BACKDROPS, HANABI_PRESETS, parseSeqToShow } = require('../utils/hanabi-templates');
 const { getReverseRelation } = require('../utils/blessings');
-const { fetchGift, createReminder } = require('../../../utils/api');
+const { fetchGift, createReminder, resolveMediaUrl } = require('../../../utils/api');
 const { requestSubscribe } = require('../../../utils/subscribe');
 const { AD_UNITS } = require('../../../utils/config');
 const { track } = require('../../../utils/track');
@@ -331,7 +331,9 @@ Page({
 
   onPreviewPhoto() {
     if (!this.data.photoUrl) return;
-    wx.previewImage({ urls: [this.data.photoUrl] });
+    resolveMediaUrl(this.data.photoUrl)
+      .catch(() => this.data.photoUrl)
+      .then((u) => wx.previewImage({ urls: [u] }));
   },
 
   onToggleVoice() {
@@ -341,9 +343,16 @@ Page({
       this.setData({ isPlayingVoice: false });
       return;
     }
-    this.audioCtx.src = this.data.voiceUrl;
-    this.audioCtx.play();
-    this.setData({ isPlayingVoice: true });
+    resolveMediaUrl(this.data.voiceUrl)
+      .then((resolvedUrl) => {
+        if (!this.audioCtx) return;
+        this.audioCtx.src = resolvedUrl;
+        this.audioCtx.play();
+        this.setData({ isPlayingVoice: true });
+      })
+      .catch(() => {
+        wx.showToast({ title: '语音加载失败', icon: 'none' });
+      });
   },
 
   onReplayHanabi() {

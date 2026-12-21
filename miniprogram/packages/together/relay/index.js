@@ -1,4 +1,4 @@
-const { createRelay, fetchRelay, completeRelay, uploadImageBase64, getBaseUrl } = require('../../../utils/api');
+const { createRelay, fetchRelay, completeRelay, uploadMediaFile, uploadImageBase64, getBaseUrl } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
 const app = getApp();
 
@@ -120,6 +120,33 @@ Page({
     this.doodleCtx.fillRect(0, 0, this.doodleW, this.doodleH);
   },
 
+  uploadHalfImageFile(filePath, ext) {
+    const isJoin = this.data.mode === 'join';
+    this.setData(
+      isJoin
+        ? { rightPreview: filePath, rightImageData: '', isUploadingImage: true }
+        : { leftPreview: filePath, leftImageData: '', isUploadingImage: true }
+    );
+    uploadMediaFile(filePath, 'image', ext)
+      .then((res) => {
+        const remoteUrl = (res && res.imageUrl) || '';
+        this.setData(
+          isJoin
+            ? { rightImageData: remoteUrl, isUploadingImage: false }
+            : { leftImageData: remoteUrl, isUploadingImage: false }
+        );
+        wx.showToast({ title: '画面已上传', icon: 'success' });
+      })
+      .catch((err) => {
+        this.setData(
+          isJoin
+            ? { rightImageData: '', isUploadingImage: false }
+            : { leftImageData: '', isUploadingImage: false }
+        );
+        wx.showToast({ title: (err && err.message) || '图片上传失败，请重试', icon: 'none' });
+      });
+  },
+
   uploadHalfImageBase64(base64, ext, previewSrc) {
     const isJoin = this.data.mode === 'join';
     this.setData(
@@ -165,13 +192,8 @@ Page({
       fileType: 'png',
       success: (res) => {
         const filePath = res && res.tempFilePath;
-        if (!filePath || !wx.getFileSystemManager) return fallbackDataUrl();
-        wx.getFileSystemManager().readFile({
-          filePath,
-          encoding: 'base64',
-          success: (r) => this.uploadHalfImageBase64(r.data, 'png', filePath),
-          fail: fallbackDataUrl
-        });
+        if (!filePath) return fallbackDataUrl();
+        this.uploadHalfImageFile(filePath, 'png');
       },
       fail: fallbackDataUrl
     });
@@ -184,13 +206,8 @@ Page({
       sizeType: ['compressed'],
       success: (res) => {
         const filePath = res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
-        if (!filePath || !wx.getFileSystemManager) return;
-        wx.getFileSystemManager().readFile({
-          filePath,
-          encoding: 'base64',
-          success: (r) => this.uploadHalfImageBase64(r.data, 'jpg', filePath),
-          fail: () => wx.showToast({ title: '读取照片失败，请重试', icon: 'none' })
-        });
+        if (!filePath) return;
+        this.uploadHalfImageFile(filePath, 'jpg');
       }
     });
   },

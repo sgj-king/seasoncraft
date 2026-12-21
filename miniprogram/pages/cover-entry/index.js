@@ -1,12 +1,12 @@
 const { OFFICIAL_COVER_URL } = require('../../utils/config');
-const { getBaseUrl } = require('../../utils/api');
+const { getCoverBaseUrl } = require('../../utils/api');
 const { COVER_SERIES, NEWYEAR_20_COVERS, FEATURED_PET_COVERS } = require('../../utils/cover-catalog');
 const app = getApp();
 
 Page({
   data: {
     themeClass: 'theme-dark',
-    apiBase: getBaseUrl(),
+    apiBase: getCoverBaseUrl(),
     officialCoverUrl: OFFICIAL_COVER_URL,
     seriesTabs: COVER_SERIES,
     activeSeries: 'all',

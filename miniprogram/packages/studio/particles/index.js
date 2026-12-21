@@ -1,6 +1,6 @@
 const { MiniParticleEngine, SCENE_ATMOSPHERE } = require('../utils/fireworks');
 const { VisionGestureController } = require('../utils/vision-gesture');
-const { createCard, uploadAudioBase64, uploadImageBase64, getBaseUrl } = require('../../../utils/api');
+const { createCard, uploadMediaFile } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
 const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
 const { track } = require('../../../utils/track');
@@ -399,26 +399,19 @@ Page({
   },
 
   uploadVoice(tempFilePath) {
-    if (!tempFilePath || !wx.getFileSystemManager) return;
+    if (!tempFilePath) return;
     this.setData({ isUploadingVoice: true, voiceUrl: '' });
-    wx.getFileSystemManager().readFile({
-      filePath: tempFilePath,
-      encoding: 'base64',
-      success: (r) => {
-        uploadAudioBase64(r.data, 'mp3')
-          .then((res) => {
-            this.setData({
-              voiceUrl: res && res.voiceUrl ? `${getBaseUrl()}${res.voiceUrl}` : '',
-              isUploadingVoice: false
-            });
-          })
-          .catch((err) => {
-            this.setData({ isUploadingVoice: false, voiceUrl: '' });
-            wx.showToast({ title: (err && err.message) || '语音上传失败', icon: 'none' });
-          });
-      },
-      fail: () => this.setData({ isUploadingVoice: false, voiceUrl: '' })
-    });
+    uploadMediaFile(tempFilePath, 'audio', 'mp3')
+      .then((res) => {
+        this.setData({
+          voiceUrl: (res && res.voiceUrl) || '',
+          isUploadingVoice: false
+        });
+      })
+      .catch((err) => {
+        this.setData({ isUploadingVoice: false, voiceUrl: '' });
+        wx.showToast({ title: (err && err.message) || '语音上传失败', icon: 'none' });
+      });
   },
 
   onPlayVoice() {
@@ -512,28 +505,18 @@ Page({
   },
 
   uploadSinglePhoto(id, tempPath) {
-    if (!wx.getFileSystemManager) return;
-    wx.getFileSystemManager().readFile({
-      filePath: tempPath,
-      encoding: 'base64',
-      success: (r) => {
-        uploadImageBase64(r.data, 'jpg')
-          .then((u) => {
-            const url = u && u.imageUrl ? `${getBaseUrl()}${u.imageUrl}` : '';
-            const photos = this.data.photos.map((p) => (p.id === id ? { ...p, url, uploading: false, failed: !url } : p));
-            this.setData({ photos });
-          })
-          .catch((err) => {
-            const photos = this.data.photos.map((p) => (p.id === id ? { ...p, uploading: false, failed: true } : p));
-            this.setData({ photos });
-            wx.showToast({ title: (err && err.message) || '照片上传失败', icon: 'none' });
-          });
-      },
-      fail: () => {
+    if (!tempPath) return;
+    uploadMediaFile(tempPath, 'image', 'jpg')
+      .then((u) => {
+        const url = (u && u.imageUrl) || '';
+        const photos = this.data.photos.map((p) => (p.id === id ? { ...p, url, uploading: false, failed: !url } : p));
+        this.setData({ photos });
+      })
+      .catch((err) => {
         const photos = this.data.photos.map((p) => (p.id === id ? { ...p, uploading: false, failed: true } : p));
         this.setData({ photos });
-      }
-    });
+        wx.showToast({ title: (err && err.message) || '照片上传失败', icon: 'none' });
+      });
   },
 
   onTapThumb(e) {

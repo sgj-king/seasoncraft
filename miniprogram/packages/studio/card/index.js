@@ -1,5 +1,5 @@
 const { MiniParticleEngine } = require('../utils/fireworks');
-const { fetchCard } = require('../../../utils/api');
+const { fetchCard, resolveMediaUrl, resolveMediaUrls } = require('../../../utils/api');
 const { AD_UNITS } = require('../../../utils/config');
 const app = getApp();
 
@@ -99,12 +99,17 @@ Page({
     if (!list.length || !this.engine || !this.engine.canvas || !this.engine.canvas.createImage) return;
     const loaded = new Array(list.length).fill(null);
     list.forEach((url, idx) => {
-      const im = this.engine.canvas.createImage();
-      im.onload = () => {
-        loaded[idx] = { img: im, caption: `好友分享的照片 ${idx + 1}`, url };
-        if (this.engine) this.engine.setPhotoImages(loaded.filter(Boolean));
-      };
-      im.src = url;
+      resolveMediaUrl(url)
+        .catch(() => url)
+        .then((resolvedUrl) => {
+          if (!this.engine || !this.engine.canvas || !this.engine.canvas.createImage) return;
+          const im = this.engine.canvas.createImage();
+          im.onload = () => {
+            loaded[idx] = { img: im, caption: `好友分享的照片 ${idx + 1}`, url: resolvedUrl };
+            if (this.engine) this.engine.setPhotoImages(loaded.filter(Boolean));
+          };
+          im.src = resolvedUrl;
+        });
     });
   },
 
@@ -225,15 +230,22 @@ Page({
       this.setData({ isPlayingVoice: false });
       return;
     }
-    this.audioCtx.src = this.data.voiceUrl;
-    this.audioCtx.play();
-    this.setData({ isPlayingVoice: true });
+    resolveMediaUrl(this.data.voiceUrl)
+      .then((resolvedUrl) => {
+        if (!this.audioCtx) return;
+        this.audioCtx.src = resolvedUrl;
+        this.audioCtx.play();
+        this.setData({ isPlayingVoice: true });
+      })
+      .catch(() => {
+        wx.showToast({ title: '语音加载失败', icon: 'none' });
+      });
   },
 
   onPreviewPhoto() {
     const urls = this.data.photoUrls && this.data.photoUrls.length ? this.data.photoUrls : (this.data.photoUrl ? [this.data.photoUrl] : []);
     if (!urls.length) return;
-    wx.previewImage({ urls });
+    resolveMediaUrls(urls).then((resolved) => wx.previewImage({ urls: resolved }));
   },
 
   onZoomIn() {

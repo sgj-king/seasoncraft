@@ -40,12 +40,13 @@ function startTestServer(opts = {}) {
   });
 }
 
-async function api(baseUrl, pathname, { method = 'GET', token = '', body } = {}) {
+async function api(baseUrl, pathname, { method = 'GET', token = '', body, headers = {} } = {}) {
   const res = await fetch(`${baseUrl}${pathname}`, {
     method,
     headers: {
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers
     },
     body: body !== undefined ? JSON.stringify(body) : undefined
   });
@@ -612,5 +613,152 @@ test('pre-launch hardening: malformed URL, prod callback guard, JWT exp, WebP MI
   } finally {
     await ctx.close();
     await prodCtx.close();
+  }
+});
+
+test('WeChat CloudRun mode: lazy MySQL KV, x-wx-openid auth, no-token open API, cloud:// audit & multi-replica sync', async () => {
+  const kvRows = new Map();
+  let sqlCount = 0;
+  const mockPool = {
+    async query(sql, params = []) {
+      sqlCount += 1;
+      const q = String(sql).trim().toUpperCase();
+      if (q.startsWith('CREATE TABLE')) return [[]];
+      if (q.startsWith('SELECT PAYLOAD FROM SC_KV')) {
+        const val = kvRows.get(`${params[0]}:${params[1]}`);
+        return [val !== undefined ? [{ payload: val }] : []];
+      }
+      if (q.startsWith('SELECT ITEM_KEY, PAYLOAD FROM SC_KV')) {
+        const prefix = `${params[0]}:`;
+        const out = [];
+        for (const [k, v] of kvRows.entries()) {
+          if (k.startsWith(prefix)) out.push({ item_key: k.slice(prefix.length), payload: v });
+        }
+        return [out];
+      }
+      if (q.startsWith('INSERT INTO SC_KV')) {
+        kvRows.set(`${params[0]}:${params[1]}`, params[2]);
+        return [{}];
+      }
+      if (q.startsWith('DELETE FROM SC_KV')) {
+        kvRows.delete(`${params[0]}:${params[1]}`);
+        return [{}];
+      }
+      throw new Error(`Unexpected SQL: ${sql}`);
+    },
+    async end() {}
+  };
+
+  const openApiCalls = [];
+  const cloudFetch = async (url) => {
+    openApiCalls.push(url);
+    assert.equal(url.startsWith('http://api.weixin.qq.com/'), true, `CloudRun open API should use internal HTTP: ${url}`);
+    assert.equal(url.includes('access_token='), false, `CloudRun open API should omit access_token: ${url}`);
+    if (url.includes('msg_sec_check')) {
+      return { json: async () => ({ errcode: 0, result: { suggest: 'pass' } }) };
+    }
+    if (url.includes('media_check_async')) {
+      return { json: async () => ({ errcode: 0, trace_id: 'cloud_trace_99' }) };
+    }
+    throw new Error(`Unexpected CloudRun fetch: ${url}`);
+  };
+
+  const replicaA = await startTestServer({
+    isProd: true,
+    isCloudRun: true,
+    jwtSecret: 'cloudrun-secret-2027',
+    wxAppId: 'wxc8ce8ec0de1f3a76',
+    wxSecret: '',
+    wxCallbackToken: '',
+    mysqlPool: mockPool,
+    fetchImpl: cloudFetch
+  });
+  const replicaB = await startTestServer({
+    isProd: true,
+    isCloudRun: true,
+    jwtSecret: 'cloudrun-secret-2027',
+    wxAppId: 'wxc8ce8ec0de1f3a76',
+    wxSecret: '',
+    wxCallbackToken: '',
+    mysqlPool: mockPool,
+    fetchImpl: cloudFetch
+  });
+
+  try {
+    // 1. /api/health must stay pure in-memory and never wake Serverless MySQL
+    const health = await api(replicaA.baseUrl, '/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.json.cloudRun, true);
+    assert.equal(health.json.storageMode, 'mysql');
+    assert.equal(health.json.readiness.wxAuthReady, true);
+    assert.equal(health.json.readiness.wxSecReady, true);
+    assert.equal(health.json.readiness.callbackReady, true);
+    assert.equal(sqlCount, 0, '/api/health must not run SQL queries');
+
+    // 2. Register cloud:// image upload using trusted x-wx-openid (no Bearer token, no WX_SECRET)
+    const fileID = 'cloud://prod-3g123.7072-prod-3g123-130000/user-uploads/images/202701/photo1.jpg';
+    const reg = await api(replicaA.baseUrl, '/api/uploads/register-cloud', {
+      method: 'POST',
+      headers: { 'x-wx-openid': 'cloud_open_001' },
+      body: {
+        fileID,
+        tempUrl: 'https://7072-prod-3g123-130000.tcb.qcloud.la/user-uploads/images/202701/photo1.jpg',
+        mediaType: 'image'
+      }
+    });
+    assert.equal(reg.status, 201);
+    assert.equal(reg.json.imageUrl, fileID);
+    assert.equal(reg.json.auditStatus, 'pending');
+
+    // 3. Create 3D card referencing cloud:// fileID -> starts pending
+    const card = await api(replicaA.baseUrl, '/api/creations', {
+      method: 'POST',
+      headers: { 'x-wx-openid': 'cloud_open_001' },
+      body: {
+        recipient: '老友',
+        title: '新年快乐',
+        message: '愿你所愿皆成真',
+        effect: 'tree',
+        photoUrl: fileID,
+        photoUrls: [fileID]
+      }
+    });
+    assert.equal(card.status, 201);
+    assert.equal(card.json.auditStatus, 'pending');
+    assert.equal(openApiCalls.some((u) => u.includes('msg_sec_check')), true);
+    assert.equal(openApiCalls.some((u) => u.includes('media_check_async')), true);
+
+    // 4. Replica B reads same card from shared MySQL KV -> still pending for anonymous viewer
+    const pendingB = await api(replicaB.baseUrl, `/api/creations/${card.json.shortId}`);
+    assert.equal(pendingB.status, 200);
+    assert.equal(pendingB.json.auditStatus, 'pending');
+    assert.equal(pendingB.json.message, undefined);
+
+    // 5. CloudRun internal message push (x-wx-source) approves media on Replica B -> visible on Replica A
+    const cbPass = await api(replicaB.baseUrl, '/api/wx/msg-callback', {
+      method: 'POST',
+      headers: { 'x-wx-source': 'wechat' },
+      body: { Event: 'wxa_media_check', trace_id: 'cloud_trace_99', result: { suggest: 'pass' } }
+    });
+    assert.equal(cbPass.status, 200);
+
+    const passedA = await api(replicaA.baseUrl, `/api/creations/${card.json.shortId}`);
+    assert.equal(passedA.status, 200);
+    assert.equal(passedA.json.auditStatus, 'pass');
+    assert.equal(passedA.json.message, '愿你所愿皆成真');
+    assert.deepEqual(passedA.json.photoUrls, [fileID]);
+
+    // 6. Risky callback blocks cloud:// card cleanly across replicas
+    const cbRisky = await api(replicaA.baseUrl, '/api/wx/msg-callback', {
+      method: 'POST',
+      headers: { 'x-wx-source': 'wechat' },
+      body: { Event: 'wxa_media_check', trace_id: 'cloud_trace_99', result: { suggest: 'risky' } }
+    });
+    assert.equal(cbRisky.status, 200);
+    const blockedB = await api(replicaB.baseUrl, `/api/creations/${card.json.shortId}`);
+    assert.equal(blockedB.status, 403);
+  } finally {
+    await replicaA.close();
+    await replicaB.close();
   }
 });

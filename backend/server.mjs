@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createWxSecurity, verifyWxSignature } from './lib/wxsec.mjs';
+import { createStorage } from './lib/storage.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,12 +133,15 @@ function defaultStore() {
   };
 }
 
+const CLOUD_FILE_ID_RE = /^cloud:\/\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._\/-]+$/;
+
 function isSafeMediaUrl(url, isProd) {
   if (!url) return true;
   const s = String(url).trim();
   if (s.length > 600) return false;
   if (/^(wxfile:|data:|javascript:|file:|blob:)/i.test(s)) return false;
   if (/^https?:\/\/tmp\//i.test(s)) return false;
+  if (CLOUD_FILE_ID_RE.test(s)) return true;
   if (s.startsWith('/uploads/images/') || s.startsWith('/uploads/audio/')) return true;
   if (s.startsWith('https://')) return true;
   if (!isProd && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/uploads\//i.test(s)) return true;
@@ -146,7 +150,9 @@ function isSafeMediaUrl(url, isProd) {
 
 function extractUploadRelativePath(url) {
   if (!url) return '';
-  const m = String(url).match(/(\/uploads\/(?:images|audio)\/[a-zA-Z0-9._-]+)$/);
+  const s = String(url).trim();
+  if (CLOUD_FILE_ID_RE.test(s)) return s;
+  const m = s.match(/(\/uploads\/(?:images|audio)\/[a-zA-Z0-9._-]+)$/);
   return m ? m[1] : '';
 }
 
@@ -188,6 +194,7 @@ function pipeStaticFile(res, fullPath, headers) {
 
 export function createAppServer(options = {}) {
   const isProd = options.isProd ?? (process.env.NODE_ENV === 'production');
+  const isCloudRun = options.isCloudRun ?? (process.env.WX_CLOUDRUN === '1' || Boolean(process.env.CBR_ENV_ID));
   const wxAppId = options.wxAppId ?? (process.env.WX_APPID || '');
   const wxSecret = options.wxSecret ?? (process.env.WX_SECRET || '');
   const jwtSecret = options.jwtSecret ?? (process.env.JWT_SECRET || DEFAULT_JWT_SECRET);
@@ -196,7 +203,6 @@ export function createAppServer(options = {}) {
   const dataDir = options.dataDir ?? path.join(__dirname, 'data');
   const audioDir = path.join(dataDir, 'uploads', 'audio');
   const imageDir = path.join(dataDir, 'uploads', 'images');
-  const dbPath = path.join(dataDir, 'store.json');
   const writeRateLimit = options.writeRateLimit ?? 30;
   const readRateLimit = options.readRateLimit ?? 120;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -206,86 +212,31 @@ export function createAppServer(options = {}) {
   }
 
   const publicBaseUrl = options.publicBaseUrl ?? (process.env.PUBLIC_BASE_URL || '');
+  const useCloudOpenApi = options.useCloudOpenApi ?? (isCloudRun && !(wxAppId && wxSecret));
   const wxSec = options.wxSec ?? createWxSecurity({
     appId: wxAppId,
     appSecret: wxSecret,
     publicBaseUrl,
     isProd,
+    useCloudOpenApi,
     fetchImpl
   });
 
   fs.mkdirSync(audioDir, { recursive: true });
   fs.mkdirSync(imageDir, { recursive: true });
 
-  function loadStore() {
-    if (fs.existsSync(dbPath)) {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(dbPath, 'utf-8'));
-        const base = defaultStore();
-        return {
-          ...base,
-          ...parsed,
-          users: parsed.users || {},
-          mediaAudits: parsed.mediaAudits || {},
-          traceMap: parsed.traceMap || {},
-          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
-          gifts: { ...base.gifts, ...(parsed.gifts || {}) },
-          creations: parsed.creations || base.creations,
-          relays: parsed.relays || base.relays,
-          walls: parsed.walls || base.walls
-        };
-      } catch {}
-    }
-    return defaultStore();
-  }
-
-  const store = loadStore();
-  let saveTimer = null;
-  let saving = false;
-  let saveQueued = false;
-
-  async function persistStoreNow() {
-    if (saving) {
-      saveQueued = true;
-      return;
-    }
-    saving = true;
-    try {
-      const tmpPath = `${dbPath}.tmp`;
-      const payload = JSON.stringify(store, null, 2);
-      await fs.promises.writeFile(tmpPath, payload, 'utf-8');
-      await fs.promises.rename(tmpPath, dbPath);
-    } catch (err) {
-      console.error('Failed to persist store:', err.message);
-    } finally {
-      saving = false;
-      if (saveQueued) {
-        saveQueued = false;
-        persistStoreNow();
-      }
-    }
-  }
-
-  function scheduleSave(delayMs = 200) {
-    if (saveTimer) return;
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      persistStoreNow();
-    }, delayMs);
-    if (typeof saveTimer.unref === 'function') saveTimer.unref();
-  }
-
-  function flushStoreSync() {
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-    }
-    try {
-      const tmpPath = `${dbPath}.tmp`;
-      fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, dbPath);
-    } catch {}
-  }
+  const storage = options.storage ?? createStorage({
+    dataDir,
+    defaultStoreFactory: defaultStore,
+    mysqlAddress: options.mysqlAddress,
+    mysqlUser: options.mysqlUser,
+    mysqlPassword: options.mysqlPassword,
+    mysqlDatabase: options.mysqlDatabase,
+    mysqlPool: options.mysqlPool
+  });
+  const store = storage.store;
+  const scheduleSave = (delayMs = 200) => storage.scheduleSave(delayMs);
+  const flushStoreSync = () => storage.flushSync();
 
   // shortcut: in-memory sliding-window rate limiter, upgrade to Redis when scaling horizontally
   const rateBuckets = new Map();
@@ -370,12 +321,44 @@ export function createAppServer(options = {}) {
     }
   }
 
-  function mediaStatusForUrls(urls) {
+  async function ensureUserRecord(openid) {
+    let user = await storage.get('users', openid);
+    if (!user) {
+      user = {
+        id: crypto.randomUUID(),
+        openid,
+        nickname: '岁时旅人',
+        avatarUrl: '',
+        createdAt: new Date().toISOString()
+      };
+    }
+    user.lastLoginAt = new Date().toISOString();
+    await storage.put('users', openid, user);
+    return user;
+  }
+
+  async function resolveRequestAuth(req) {
+    const decoded = verifyToken(req.headers.authorization || '');
+    if (decoded && decoded.openid) {
+      const u = await storage.get('users', decoded.openid);
+      if (u) return { userId: u.id, openid: u.openid, user: u };
+    }
+    if (isCloudRun) {
+      const cloudOpenId = String(req.headers['x-wx-openid'] || '').trim();
+      if (cloudOpenId) {
+        const u = await ensureUserRecord(cloudOpenId);
+        return { userId: u.id, openid: u.openid, user: u, viaCloudRun: true };
+      }
+    }
+    return null;
+  }
+
+  async function mediaStatusForUrls(urls) {
     let hasPending = false;
     for (const u of urls) {
       const rel = extractUploadRelativePath(u);
       if (!rel) continue;
-      const rec = store.mediaAudits[rel];
+      const rec = await storage.get('mediaAudits', rel);
       if (!rec) continue;
       if (rec.status === 'reject') return 'reject';
       if (rec.status === 'pending') hasPending = true;
@@ -383,8 +366,8 @@ export function createAppServer(options = {}) {
     return hasPending ? 'pending' : 'pass';
   }
 
-  function recomputeAuditStatus(record, urls) {
-    const mediaState = mediaStatusForUrls(urls);
+  async function recomputeAuditStatus(record, urls) {
+    const mediaState = await mediaStatusForUrls(urls);
     if (mediaState === 'reject' || record.textAuditStatus === 'reject') {
       record.auditStatus = 'reject';
     } else if (mediaState === 'pending' || record.textAuditStatus === 'pending') {
@@ -394,33 +377,36 @@ export function createAppServer(options = {}) {
     }
   }
 
-  function propagateMediaAudit(relUrl, nextStatus) {
-    const rec = store.mediaAudits[relUrl];
+  async function propagateMediaAudit(relUrl, nextStatus) {
+    const rec = await storage.get('mediaAudits', relUrl);
     if (rec) {
       rec.status = nextStatus;
       if (nextStatus === 'reject' && rec.filePath && fs.existsSync(rec.filePath)) {
         try { fs.unlinkSync(rec.filePath); } catch {}
       }
+      await storage.put('mediaAudits', relUrl, rec);
     }
-    for (const c of Object.values(store.creations)) {
+    for (const c of await storage.list('creations')) {
       const urls = [c.photoUrl, ...(Array.isArray(c.photoUrls) ? c.photoUrls : []), c.voiceUrl];
       if (urls.some((u) => extractUploadRelativePath(u) === relUrl)) {
-        recomputeAuditStatus(c, urls);
+        await recomputeAuditStatus(c, urls);
+        await storage.put('creations', c.shortId, c);
       }
     }
-    for (const r of Object.values(store.relays)) {
+    for (const r of await storage.list('relays')) {
       const urls = [r.leftImageData, r.rightImageData];
       if (urls.some((u) => extractUploadRelativePath(u) === relUrl)) {
-        recomputeAuditStatus(r, urls);
+        await recomputeAuditStatus(r, urls);
+        await storage.put('relays', r.id, r);
       }
     }
-    for (const g of Object.values(store.gifts || {})) {
+    for (const g of await storage.list('gifts')) {
       const urls = [g.note?.voiceUrl, g.note?.photoUrl, g.cover?.imageUrl];
       if (urls.some((u) => extractUploadRelativePath(u) === relUrl)) {
-        recomputeAuditStatus(g, urls);
+        await recomputeAuditStatus(g, urls);
+        await storage.put('gifts', g.id, g);
       }
     }
-    scheduleSave(200);
   }
 
   const server = http.createServer(async (req, res) => {
@@ -432,7 +418,6 @@ export function createAppServer(options = {}) {
     } catch {
       return sendJson(res, 400, { error: 'Malformed request URL' });
     }
-    const auth = verifyToken(req.headers.authorization || '');
     const clientIp = (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim()
       || req.socket?.remoteAddress || 'unknown';
 
@@ -440,10 +425,36 @@ export function createAppServer(options = {}) {
       res.writeHead(204, {
         ...corsHeaders(),
         'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+        'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-WX-SERVICE'
       });
       return res.end();
     }
+
+    // 健康检查保持纯内存响应，避免云托管健康探测唤醒休眠中的 Serverless MySQL
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, {
+        status: 'ok',
+        version: '3.4.0-cloudrun',
+        env: isProd ? 'production' : 'development',
+        cloudRun: isCloudRun,
+        storageMode: storage.mode,
+        uptimeSec: Math.round(process.uptime()),
+        readiness: {
+          wxAuthReady: Boolean((wxAppId && wxSecret) || isCloudRun),
+          wxSecReady: Boolean((wxAppId && wxSecret) || useCloudOpenApi),
+          callbackReady: Boolean(wxCallbackToken || isCloudRun),
+          publicBaseReady: Boolean(/^https:\/\//i.test(publicBaseUrl) || isCloudRun)
+        },
+        users: Object.keys(store.users).length,
+        gifts: Object.keys(store.gifts || {}).length,
+        reminders: (store.reminders || []).length,
+        creations: Object.keys(store.creations).length,
+        relays: Object.keys(store.relays).length,
+        walls: Object.keys(store.walls).length
+      });
+    }
+
+    const auth = await resolveRequestAuth(req);
 
     // WeChat async media check push callback (exempt from user rate limits)
     if (pathname === '/api/wx/msg-callback') {
@@ -451,12 +462,15 @@ export function createAppServer(options = {}) {
       const timestamp = urlObj.searchParams.get('timestamp') || '';
       const nonce = urlObj.searchParams.get('nonce') || '';
       const echostr = urlObj.searchParams.get('echostr') || '';
+      const viaCloudInternalPush = Boolean(isCloudRun && req.headers['x-wx-source']);
 
-      if (isProd && !wxCallbackToken) {
-        return sendJson(res, 503, { error: 'WX_CALLBACK_TOKEN not configured' });
-      }
-      if ((isProd || wxCallbackToken) && !verifyWxSignature({ signature, timestamp, nonce, token: wxCallbackToken })) {
-        return sendJson(res, 403, { error: 'Invalid WeChat signature' });
+      if (!viaCloudInternalPush) {
+        if (isProd && !wxCallbackToken) {
+          return sendJson(res, 503, { error: 'WX_CALLBACK_TOKEN not configured' });
+        }
+        if ((isProd || wxCallbackToken) && !verifyWxSignature({ signature, timestamp, nonce, token: wxCallbackToken })) {
+          return sendJson(res, 403, { error: 'Invalid WeChat signature' });
+        }
       }
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -466,10 +480,10 @@ export function createAppServer(options = {}) {
         try {
           const body = await readBody(req, 512 * 1024);
           if (body.Event === 'wxa_media_check' && body.trace_id) {
-            const relUrl = store.traceMap[body.trace_id];
+            const relUrl = await storage.get('traceMap', body.trace_id);
             const suggest = body.result?.suggest || 'review';
             const nextStatus = suggest === 'risky' ? 'reject' : (suggest === 'pass' ? 'pass' : 'pending');
-            if (relUrl) propagateMediaAudit(relUrl, nextStatus);
+            if (relUrl) await propagateMediaAudit(relUrl, nextStatus);
           }
           res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
           return res.end('success');
@@ -520,7 +534,7 @@ export function createAppServer(options = {}) {
     if (req.method === 'GET' && pathname.startsWith('/uploads/audio/')) {
       const filename = path.basename(pathname);
       const relUrl = `/uploads/audio/${filename}`;
-      if (store.mediaAudits[relUrl]?.status === 'reject') {
+      if ((await storage.get('mediaAudits', relUrl))?.status === 'reject') {
         return sendJson(res, 403, { error: 'Audio blocked by content safety' });
       }
       const full = path.join(audioDir, filename);
@@ -533,7 +547,7 @@ export function createAppServer(options = {}) {
     if (req.method === 'GET' && pathname.startsWith('/uploads/images/')) {
       const filename = path.basename(pathname);
       const relUrl = `/uploads/images/${filename}`;
-      if (store.mediaAudits[relUrl]?.status === 'reject') {
+      if ((await storage.get('mediaAudits', relUrl))?.status === 'reject') {
         return sendJson(res, 403, { error: 'Image blocked by content safety' });
       }
       const full = path.join(imageDir, filename);
@@ -541,27 +555,6 @@ export function createAppServer(options = {}) {
       const ext = path.extname(filename).toLowerCase();
       const mime = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
       return pipeStaticFile(res, full, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
-    }
-
-    if (req.method === 'GET' && pathname === '/api/health') {
-      return sendJson(res, 200, {
-        status: 'ok',
-        version: '3.3.0-release',
-        env: isProd ? 'production' : 'development',
-        uptimeSec: Math.round(process.uptime()),
-        readiness: {
-          wxAuthReady: Boolean(wxAppId && wxSecret),
-          wxSecReady: Boolean(wxAppId && wxSecret),
-          callbackReady: Boolean(wxCallbackToken),
-          publicBaseReady: /^https:\/\//i.test(publicBaseUrl)
-        },
-        users: Object.keys(store.users).length,
-        gifts: Object.keys(store.gifts || {}).length,
-        reminders: (store.reminders || []).length,
-        creations: Object.keys(store.creations).length,
-        relays: Object.keys(store.relays).length,
-        walls: Object.keys(store.walls).length
-      });
     }
 
     // GET /api/festivals (P2 节日内容日历热更新)
@@ -577,8 +570,9 @@ export function createAppServer(options = {}) {
 
     // GET /api/reminders (P2 订阅提醒列表，仅本人可见，不回传 openid)
     if (req.method === 'GET' && pathname === '/api/reminders') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
-      const list = (store.reminders || [])
+      if (!auth) return sendJson(res, 401, { error: 'Unauthorized' });
+      const allRems = await storage.list('reminders');
+      const list = allRems
         .filter((r) => r.userId === auth.userId)
         .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
         .map(publicReminder);
@@ -587,7 +581,7 @@ export function createAppServer(options = {}) {
 
     // POST /api/reminders (登记亲友生日或定时拆封订阅提醒)
     if (req.method === 'POST' && pathname === '/api/reminders') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再添加提醒' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再添加提醒' });
       try {
         const body = await readBody(req, 16 * 1024);
         const type = body.type === 'capsule' ? 'capsule' : 'birthday';
@@ -609,13 +603,14 @@ export function createAppServer(options = {}) {
           sentAt: '',
           createdAt: new Date().toISOString()
         };
-        if (!Array.isArray(store.reminders)) store.reminders = [];
         // 同一个定时礼盒去重覆盖
         if (type === 'capsule' && item.giftId) {
-          store.reminders = store.reminders.filter((r) => !(r.userId === auth.userId && r.type === 'capsule' && r.giftId === item.giftId));
+          const prev = (await storage.list('reminders')).filter(
+            (r) => r.userId === auth.userId && r.type === 'capsule' && r.giftId === item.giftId
+          );
+          for (const old of prev) await storage.del('reminders', old.id);
         }
-        store.reminders.unshift(item);
-        scheduleSave(200);
+        await storage.put('reminders', item.id, item);
         return sendJson(res, 201, { reminder: publicReminder(item) });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -625,21 +620,27 @@ export function createAppServer(options = {}) {
     // DELETE /api/reminders/:id
     const remDelMatch = pathname.match(/^\/api\/reminders\/([a-zA-Z0-9_-]+)$/);
     if (req.method === 'DELETE' && remDelMatch) {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
-      const before = (store.reminders || []).length;
-      store.reminders = (store.reminders || []).filter((r) => !(r.id === remDelMatch[1] && r.userId === auth.userId));
-      if (store.reminders.length !== before) scheduleSave(200);
+      if (!auth) return sendJson(res, 401, { error: 'Unauthorized' });
+      const target = await storage.get('reminders', remDelMatch[1]);
+      if (target && target.userId === auth.userId) {
+        await storage.del('reminders', target.id);
+      }
       return sendJson(res, 200, { ok: true });
     }
 
-    // POST /api/auth/wx-login
+    // POST /api/auth/wx-login (云托管支持直接读取网关注入的 x-wx-openid，免 WX_SECRET)
     if (req.method === 'POST' && pathname === '/api/auth/wx-login') {
       try {
-        const { code } = await readBody(req, 16 * 1024);
-        if (!code) return sendJson(res, 400, { error: 'Missing wx.login code' });
+        const body = await readBody(req, 16 * 1024);
+        const code = body.code || '';
+        const cloudOpenId = isCloudRun ? String(req.headers['x-wx-openid'] || '').trim() : '';
 
         let openid = '';
-        if (wxAppId && wxSecret) {
+        if (cloudOpenId) {
+          openid = cloudOpenId;
+        } else if (!code) {
+          return sendJson(res, 400, { error: 'Missing wx.login code' });
+        } else if (wxAppId && wxSecret) {
           const wxRes = await fetchImpl(
             `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(wxAppId)}&secret=${encodeURIComponent(wxSecret)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`,
             { signal: AbortSignal.timeout(8000) }
@@ -655,19 +656,7 @@ export function createAppServer(options = {}) {
           openid = `dev_openid_${crypto.createHash('sha1').update(String(code)).digest('hex').slice(0, 12)}`;
         }
 
-        if (!store.users[openid]) {
-          store.users[openid] = {
-            id: crypto.randomUUID(),
-            openid,
-            nickname: '岁时旅人',
-            avatarUrl: '',
-            createdAt: new Date().toISOString()
-          };
-        }
-        store.users[openid].lastLoginAt = new Date().toISOString();
-        scheduleSave(200);
-
-        const user = store.users[openid];
+        const user = await ensureUserRecord(openid);
         const token = signToken({ userId: user.id, openid: user.openid });
         return sendJson(res, 200, { token, user: publicUser(user) });
       } catch (err) {
@@ -675,9 +664,45 @@ export function createAppServer(options = {}) {
       }
     }
 
+    // POST /api/uploads/register-cloud (云托管对象存储直传后的媒体安全审核登记)
+    if (req.method === 'POST' && pathname === '/api/uploads/register-cloud') {
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再上传媒体' });
+      try {
+        const body = await readBody(req, 32 * 1024);
+        const fileID = String(body.fileID || '').trim();
+        const tempUrl = String(body.tempUrl || '').trim();
+        const mediaType = body.mediaType === 'audio' ? 1 : 2;
+        if (!CLOUD_FILE_ID_RE.test(fileID)) {
+          return sendJson(res, 400, { error: '无效的云存储文件标识' });
+        }
+        if (tempUrl && !/^https:\/\//i.test(tempUrl)) {
+          return sendJson(res, 400, { error: '无效的临时审核链接' });
+        }
+        const audit = await wxSec.submitMediaCheckAsync({
+          mediaUrl: tempUrl,
+          mediaType,
+          openid: auth.openid,
+          scene: 2
+        });
+        if (!audit.ok) {
+          return sendJson(res, 400, { error: audit.reason || '媒体安全审核失败' });
+        }
+        await storage.put('mediaAudits', fileID, { status: audit.status, traceId: audit.traceId, filePath: '' });
+        if (audit.traceId) await storage.put('traceMap', audit.traceId, fileID);
+        return sendJson(res, 201, {
+          url: fileID,
+          imageUrl: fileID,
+          voiceUrl: fileID,
+          auditStatus: audit.status
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
     // POST /api/uploads/image (Auth required + magic check + async media check)
     if (req.method === 'POST' && pathname === '/api/uploads/image') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再上传图片' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再上传图片' });
       try {
         const body = await readBody(req, 6 * 1024 * 1024);
         if (!body.base64) return sendJson(res, 400, { error: 'Missing base64 image payload' });
@@ -706,9 +731,8 @@ export function createAppServer(options = {}) {
           return sendJson(res, 400, { error: audit.reason || '图片安全审核失败' });
         }
 
-        store.mediaAudits[relUrl] = { status: audit.status, traceId: audit.traceId, filePath: fullPath };
-        if (audit.traceId) store.traceMap[audit.traceId] = relUrl;
-        scheduleSave(200);
+        await storage.put('mediaAudits', relUrl, { status: audit.status, traceId: audit.traceId, filePath: fullPath });
+        if (audit.traceId) await storage.put('traceMap', audit.traceId, relUrl);
 
         return sendJson(res, 201, {
           imageUrl: relUrl,
@@ -722,7 +746,7 @@ export function createAppServer(options = {}) {
 
     // POST /api/uploads/audio (Auth required + size check + async media check)
     if (req.method === 'POST' && pathname === '/api/uploads/audio') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再上传语音' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再上传语音' });
       try {
         const body = await readBody(req, 3 * 1024 * 1024);
         if (!body.base64) return sendJson(res, 400, { error: 'Missing base64 audio payload' });
@@ -748,9 +772,8 @@ export function createAppServer(options = {}) {
           return sendJson(res, 400, { error: audit.reason || '语音安全审核失败' });
         }
 
-        store.mediaAudits[relUrl] = { status: audit.status, traceId: audit.traceId, filePath: fullPath };
-        if (audit.traceId) store.traceMap[audit.traceId] = relUrl;
-        scheduleSave(200);
+        await storage.put('mediaAudits', relUrl, { status: audit.status, traceId: audit.traceId, filePath: fullPath });
+        if (audit.traceId) await storage.put('traceMap', audit.traceId, relUrl);
 
         return sendJson(res, 201, {
           voiceUrl: relUrl,
@@ -764,10 +787,10 @@ export function createAppServer(options = {}) {
 
     // PATCH /api/users/me
     if (req.method === 'PATCH' && pathname === '/api/users/me') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      if (!auth) return sendJson(res, 401, { error: 'Unauthorized' });
       try {
         const body = await readBody(req, 32 * 1024);
-        const user = store.users[auth.openid];
+        const user = auth.user;
         if (typeof body.nickname === 'string' && body.nickname.trim()) {
           const nick = body.nickname.trim().slice(0, 32);
           const check = await wxSec.checkTextSecurity({ content: nick, openid: auth.openid, scene: 1 });
@@ -780,7 +803,7 @@ export function createAppServer(options = {}) {
           }
           user.avatarUrl = body.avatarUrl.slice(0, 500);
         }
-        scheduleSave(200);
+        await storage.put('users', auth.openid, user);
         return sendJson(res, 200, { user: publicUser(user) });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -789,10 +812,10 @@ export function createAppServer(options = {}) {
 
     // POST /api/gifts (P1 统一节日礼盒)
     if (req.method === 'POST' && pathname === '/api/gifts') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再封存礼盒' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再封存礼盒' });
       try {
         const body = await readBody(req, 64 * 1024);
-        const fromName = String(body.from?.name || body.fromName || store.users[auth.openid].nickname || '朋友').trim().slice(0, 20);
+        const fromName = String(body.from?.name || body.fromName || auth.user.nickname || '朋友').trim().slice(0, 20);
         const toName = String(body.to?.name || body.toName || '朋友').trim().slice(0, 20);
         const relation = VALID_RELATIONS.includes(body.to?.relation || body.relation)
           ? (body.to?.relation || body.relation)
@@ -827,7 +850,7 @@ export function createAppServer(options = {}) {
           return sendJson(res, 400, { error: textCheck.reason || '内容未通过安全审核，请修改后重试' });
         }
 
-        const mediaState = mediaStatusForUrls([voiceUrl, photoUrl, coverUrl, brandLogoUrl]);
+        const mediaState = await mediaStatusForUrls([voiceUrl, photoUrl, coverUrl, brandLogoUrl]);
         if (mediaState === 'reject') {
           return sendJson(res, 400, { error: '语音或图片未通过安全审核，请更换后重试' });
         }
@@ -868,9 +891,7 @@ export function createAppServer(options = {}) {
           viewCount: 0,
           createdAt: new Date().toISOString()
         };
-        if (!store.gifts) store.gifts = {};
-        store.gifts[id] = gift;
-        scheduleSave(200);
+        await storage.put('gifts', id, gift);
         return sendJson(res, 201, { ...gift, isOwner: true });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -879,9 +900,9 @@ export function createAppServer(options = {}) {
 
     // GET /api/gifts/mine?type=sent|received
     if (req.method === 'GET' && pathname === '/api/gifts/mine') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
+      if (!auth) return sendJson(res, 401, { error: 'Unauthorized' });
       const type = urlObj.searchParams.get('type') === 'received' ? 'received' : 'sent';
-      const all = Object.values(store.gifts || {});
+      const all = await storage.list('gifts');
       const sent = all.filter((g) => g.fromUserId && g.fromUserId === auth.userId);
       const received = all.filter((g) => Array.isArray(g.receiverUserIds) && g.receiverUserIds.includes(auth.userId) && g.auditStatus === 'pass');
       const target = (type === 'received' ? received : sent)
@@ -897,7 +918,7 @@ export function createAppServer(options = {}) {
     // GET /api/gifts/:id
     const giftMatch = pathname.match(/^\/api\/gifts\/([a-zA-Z0-9_-]+)$/);
     if (req.method === 'GET' && giftMatch) {
-      const gift = (store.gifts || {})[giftMatch[1]];
+      const gift = await storage.get('gifts', giftMatch[1]);
       if (!gift) return sendJson(res, 404, { error: '礼盒不存在' });
       const isOwner = Boolean(auth && gift.fromUserId && auth.userId === gift.fromUserId);
       if (gift.auditStatus === 'reject') {
@@ -913,13 +934,13 @@ export function createAppServer(options = {}) {
         }
       }
       gift.viewCount = (gift.viewCount || 0) + 1;
-      scheduleSave(2000);
+      await storage.put('gifts', gift.id, gift);
       return sendJson(res, 200, { ...gift, isOwner });
     }
 
     // POST /api/creations
     if (req.method === 'POST' && pathname === '/api/creations') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再封存贺卡' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再封存贺卡' });
       try {
         const body = await readBody(req, 64 * 1024);
         const recipient = String(body.recipient || '亲爱的朋友').trim().slice(0, 40);
@@ -947,7 +968,7 @@ export function createAppServer(options = {}) {
           return sendJson(res, 400, { error: textCheck.reason || '祝福内容未通过安全审核，请修改后重试' });
         }
 
-        const mediaState = mediaStatusForUrls([...photoUrls, voiceUrl]);
+        const mediaState = await mediaStatusForUrls([...photoUrls, voiceUrl]);
         if (mediaState === 'reject') {
           return sendJson(res, 400, { error: '上传的图片或语音未通过安全审核，请更换后重试' });
         }
@@ -976,8 +997,7 @@ export function createAppServer(options = {}) {
           viewCount: 0,
           createdAt: new Date().toISOString()
         };
-        store.creations[shortId] = record;
-        scheduleSave(200);
+        await storage.put('creations', shortId, record);
         return sendJson(res, 201, { ...record, isOwner: true });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -986,8 +1006,8 @@ export function createAppServer(options = {}) {
 
     // GET /api/creations (STRICTLY scoped to authenticated user's own creations)
     if (req.method === 'GET' && pathname === '/api/creations') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: 'Unauthorized' });
-      const list = Object.values(store.creations)
+      if (!auth) return sendJson(res, 401, { error: 'Unauthorized' });
+      const list = (await storage.list('creations'))
         .filter((item) => item.userId && item.userId === auth.userId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 30);
@@ -997,7 +1017,7 @@ export function createAppServer(options = {}) {
     // GET /api/creations/:shortId
     const cardMatch = pathname.match(/^\/api\/creations\/([a-zA-Z0-9_-]+)$/);
     if (req.method === 'GET' && cardMatch) {
-      const item = store.creations[cardMatch[1]];
+      const item = await storage.get('creations', cardMatch[1]);
       if (!item) return sendJson(res, 404, { error: 'Card not found' });
       const isOwner = Boolean(auth && item.userId && auth.userId === item.userId);
       if (item.auditStatus === 'reject') {
@@ -1007,13 +1027,13 @@ export function createAppServer(options = {}) {
         return sendJson(res, 200, { shortId: item.shortId, auditStatus: 'pending', isOwner: false });
       }
       item.viewCount = (item.viewCount || 0) + 1;
-      scheduleSave(2000);
+      await storage.put('creations', item.shortId, item);
       return sendJson(res, 200, { ...item, isOwner });
     }
 
     // POST /api/relays
     if (req.method === 'POST' && pathname === '/api/relays') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再发起合拍' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再发起合拍' });
       try {
         const body = await readBody(req, 64 * 1024);
         const leftAuthor = String(body.leftAuthor || '发起人').trim().slice(0, 24);
@@ -1031,7 +1051,7 @@ export function createAppServer(options = {}) {
         if (!textCheck.ok) {
           return sendJson(res, 400, { error: textCheck.reason || '内容未通过安全审核' });
         }
-        const mediaState = mediaStatusForUrls([leftImg]);
+        const mediaState = await mediaStatusForUrls([leftImg]);
         if (mediaState === 'reject') {
           return sendJson(res, 400, { error: '图片未通过安全审核，请更换后重试' });
         }
@@ -1056,8 +1076,7 @@ export function createAppServer(options = {}) {
           completedAt: '',
           createdAt: new Date().toISOString()
         };
-        store.relays[id] = relay;
-        scheduleSave(200);
+        await storage.put('relays', id, relay);
         return sendJson(res, 201, relay);
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -1067,7 +1086,7 @@ export function createAppServer(options = {}) {
     // GET /api/relays/:id
     const relayGetMatch = pathname.match(/^\/api\/relays\/([a-zA-Z0-9_-]+)$/);
     if (req.method === 'GET' && relayGetMatch) {
-      const relay = store.relays[relayGetMatch[1]];
+      const relay = await storage.get('relays', relayGetMatch[1]);
       if (!relay) return sendJson(res, 404, { error: 'Relay card not found' });
       const isCreator = Boolean(auth && relay.creatorUserId && auth.userId === relay.creatorUserId);
       if (relay.auditStatus === 'reject') {
@@ -1082,8 +1101,8 @@ export function createAppServer(options = {}) {
     // POST /api/relays/:id/complete
     const relayCompleteMatch = pathname.match(/^\/api\/relays\/([a-zA-Z0-9_-]+)\/complete$/);
     if (req.method === 'POST' && relayCompleteMatch) {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再合体封存' });
-      const relay = store.relays[relayCompleteMatch[1]];
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再合体封存' });
+      const relay = await storage.get('relays', relayCompleteMatch[1]);
       if (!relay) return sendJson(res, 404, { error: 'Relay card not found' });
       if (relay.readOnly || relay.id === 'demo2026') {
         return sendJson(res, 403, { error: '示例合拍卡仅支持浏览，请发起新的合拍' });
@@ -1108,7 +1127,7 @@ export function createAppServer(options = {}) {
         if (!textCheck.ok) {
           return sendJson(res, 400, { error: textCheck.reason || '内容未通过安全审核' });
         }
-        const mediaState = mediaStatusForUrls([relay.leftImageData, rightImg]);
+        const mediaState = await mediaStatusForUrls([relay.leftImageData, rightImg]);
         if (mediaState === 'reject') {
           return sendJson(res, 400, { error: '图片未通过安全审核，请更换后重试' });
         }
@@ -1120,8 +1139,8 @@ export function createAppServer(options = {}) {
         relay.status = 'completed';
         relay.completedAt = new Date().toISOString();
         if (textCheck.status === 'pending') relay.textAuditStatus = 'pending';
-        recomputeAuditStatus(relay, [relay.leftImageData, relay.rightImageData]);
-        scheduleSave(200);
+        await recomputeAuditStatus(relay, [relay.leftImageData, relay.rightImageData]);
+        await storage.put('relays', relay.id, relay);
         return sendJson(res, 200, relay);
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -1130,7 +1149,7 @@ export function createAppServer(options = {}) {
 
     // POST /api/walls
     if (req.method === 'POST' && pathname === '/api/walls') {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再发起祝福墙' });
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再发起祝福墙' });
       try {
         const body = await readBody(req, 32 * 1024);
         const honoree = String(body.honoree || '寿星好友').trim().slice(0, 32);
@@ -1154,8 +1173,7 @@ export function createAppServer(options = {}) {
           createdAt: new Date().toISOString(),
           notes: []
         };
-        store.walls[id] = wall;
-        scheduleSave(200);
+        await storage.put('walls', id, wall);
         return sendJson(res, 201, wall);
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -1165,7 +1183,7 @@ export function createAppServer(options = {}) {
     // GET /api/walls/:id (附带群烟花接力序列 relaySeq)
     const wallGetMatch = pathname.match(/^\/api\/walls\/([a-zA-Z0-9_-]+)$/);
     if (req.method === 'GET' && wallGetMatch) {
-      const wall = store.walls[wallGetMatch[1]];
+      const wall = await storage.get('walls', wallGetMatch[1]);
       if (!wall) return sendJson(res, 404, { error: 'Wall not found' });
       const fireworkSegs = (wall.notes || [])
         .filter((n) => n.hanabiItem && n.hanabiItem.key)
@@ -1183,8 +1201,8 @@ export function createAppServer(options = {}) {
     // POST /api/walls/:id/notes (支持固定模板群烟花接力，无需自由输入也可加一发)
     const wallNoteMatch = pathname.match(/^\/api\/walls\/([a-zA-Z0-9_-]+)\/notes$/);
     if (req.method === 'POST' && wallNoteMatch) {
-      if (!auth || !store.users[auth.openid]) return sendJson(res, 401, { error: '请先登录后再留言' });
-      const wall = store.walls[wallNoteMatch[1]];
+      if (!auth) return sendJson(res, 401, { error: '请先登录后再留言' });
+      const wall = await storage.get('walls', wallNoteMatch[1]);
       if (!wall) return sendJson(res, 404, { error: 'Wall not found' });
       if (wall.id === 'demo2026' || wall.readOnly) {
         return sendJson(res, 403, { error: '示例墙仅支持浏览，请发起你自己的祝福墙' });
@@ -1227,7 +1245,7 @@ export function createAppServer(options = {}) {
           createdAt: new Date().toISOString()
         };
         wall.notes.unshift(note);
-        scheduleSave(200);
+        await storage.put('walls', wall.id, wall);
         const fireworkSegs = wall.notes
           .filter((n) => n.hanabiItem && n.hanabiItem.key)
           .slice(0, 8)
@@ -1250,7 +1268,9 @@ export function createAppServer(options = {}) {
   server.headersTimeout = 15_000;
   server.requestTimeout = 30_000;
   server.flushStoreSync = flushStoreSync;
+  server.storage = storage;
   server.store = store;
+  server.on('close', () => { storage.close(); });
   return server;
 }
 
@@ -1258,8 +1278,8 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isMain) {
   const PORT = Number(process.env.PORT || 3000);
   const server = createAppServer();
-  const shutdown = () => {
-    server.flushStoreSync();
+  const shutdown = async () => {
+    await server.storage.close();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   };
@@ -1267,6 +1287,6 @@ if (isMain) {
   process.on('SIGTERM', shutdown);
   server.listen(PORT, () => {
     const mode = process.env.NODE_ENV === 'production' ? 'production' : 'development';
-    console.log(`SeasonCraft Backend (${mode}) listening on port ${PORT}`);
+    console.log(`SeasonCraft Backend (${mode}, storage=${server.storage.mode}) listening on port ${PORT}`);
   });
 }

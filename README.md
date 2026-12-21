@@ -13,7 +13,30 @@ npm test
 
 打开微信开发者工具导入 `miniprogram/` 目录。开发环境（`envVersion === 'develop'`）默认请求 `http://127.0.0.1:3000`。
 
-## 2. 生产部署与环境变量
+## 2. 微信云托管 3 个月免费试用部署（推荐，免买服务器与 HTTPS 域名）
+
+代码已原生适配微信云托管（自动识别 `WX_CLOUDRUN=1`、`MYSQL_ADDRESS`、`x-wx-openid`、免 `access_token` 开放接口服务与对象存储 `cloud://`）：
+
+1. **开通与建库**：登录微信云托管控制台（`cloud.weixin.qq.com`）开通免费试用，记录环境 ID（如 `prod-xxx`）；确认环境已开启 **Serverless MySQL**（开启自动暂停），并开启**开放接口服务**（无需再配 `WX_SECRET`）。
+2. **上传 20 款封面图至对象存储**：在云托管「对象存储」根目录直接拖入 `backend/public/covers` 整个文件夹（保持目录为 `/covers/...`），设置读权限为「所有用户可读」，记下任意一张图的 `cloud://环境ID.存储桶ID` 前缀（或 COS HTTPS 域名）。
+3. **部署后端服务**：新建服务名 `seasoncraft`，关联 GitHub 仓库，**目标目录填 `backend`**、端口填 `80`，**实例最小副本数设为 `0`**（空闲自动缩容省配额），环境变量仅需填写：
+   - `JWT_SECRET`：随机 32 位以上强密钥
+   - `MYSQL_ADDRESS` / `MYSQL_USERNAME` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`（可直接绑定云托管内网数据库或按提示填入；容器启动后会自动创建 `sc_kv` 表）
+   - 建议**关闭服务公网访问**（仅走微信私有链路 `callContainer`，省公网流量费且防刷）。
+4. **绑定消息推送**：在云托管「微信令牌 / 消息推送」将 `wxa_media_check` 异步回调指向服务 `seasoncraft` 的 `/api/wx/msg-callback`（内网带 `x-wx-source` 头直通）。
+5. **切换前端开关**：打开 [miniprogram/utils/config.js](miniprogram/utils/config.js)，修改 `CLOUDRUN`：
+   ```js
+   const CLOUDRUN = {
+     enabled: true,
+     env: '你的云托管环境ID',
+     service: 'seasoncraft',
+     coverBase: 'cloud://你的环境ID.你的存储桶ID', // 末尾不加 /
+     forceInDev: false
+   };
+   ```
+   本地开发（`develop`）依然自动连 `http://127.0.0.1:3000`；上传体验版/正式版自动切微信云托管。
+
+## 3. 传统自有服务器部署与环境变量
 
 上线前必须完成以下配置：
 
