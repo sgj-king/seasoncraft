@@ -67,6 +67,11 @@ Page({
     wx.navigateTo({ url: '/packages/gift/open/index?id=demo_cny' });
   },
 
+  onOpenB2bDemo() {
+    track('b2b_demo_click', { from: 'home' });
+    wx.navigateTo({ url: '/packages/gift/open/index?id=demo_b2b' });
+  },
+
   onGoMine() {
     wx.switchTab({ url: '/pages/mine/index' });
   },

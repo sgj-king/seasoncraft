@@ -47,6 +47,32 @@ function defaultStore() {
         auditStatus: 'pass',
         viewCount: 1,
         createdAt: new Date().toISOString()
+      },
+      demo_b2b: {
+        id: 'demo_b2b',
+        fromUserId: null,
+        receiverUserIds: [],
+        scene: 'cny',
+        from: { name: '山岚茶室' },
+        to: { name: '尊贵会员', relation: 'colleague' },
+        note: { text: '感谢这一年的偏爱与相伴，新岁头采春茶已备好，邀您闲坐品茗。', voiceUrl: '', voiceSec: 0 },
+        hanabi: {
+          enabled: true,
+          backdrop: 'harbor_bridge',
+          presetKey: 'cny_zero',
+          seq: 's:double_core:gold|s:willow:gold|t:txt_fest_1:crimson',
+          finaleText: '山岚茶礼'
+        },
+        cover: { enabled: false, templateKey: '', imageUrl: '' },
+        sign: { enabled: true, id: 'wish_1', title: '财源广进', text: '新岁新气象，诸事皆顺遂。' },
+        brand: { name: '山岚茶室 · 岁末贵宾定制', slogan: '凭此烟花卡到店享新岁头采品鉴席', logoUrl: '' },
+        unlockAt: '',
+        replyOf: '',
+        unlockedPerks: ['finaleName', 'limitedPreset'],
+        textAuditStatus: 'pass',
+        auditStatus: 'pass',
+        viewCount: 1,
+        createdAt: new Date().toISOString()
       }
     },
     creations: {
@@ -203,7 +229,7 @@ export function createAppServer(options = {}) {
           mediaAudits: parsed.mediaAudits || {},
           traceMap: parsed.traceMap || {},
           reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
-          gifts: parsed.gifts || base.gifts,
+          gifts: { ...base.gifts, ...(parsed.gifts || {}) },
           creations: parsed.creations || base.creations,
           relays: parsed.relays || base.relays,
           walls: parsed.walls || base.walls
@@ -880,7 +906,7 @@ export function createAppServer(options = {}) {
       if (gift.auditStatus === 'pending' && !isOwner) {
         return sendJson(res, 200, { id: gift.id, auditStatus: 'pending', isOwner: false });
       }
-      if (auth && auth.userId && !isOwner && gift.id !== 'demo_cny') {
+      if (auth && auth.userId && !isOwner && gift.id !== 'demo_cny' && gift.id !== 'demo_b2b') {
         if (!Array.isArray(gift.receiverUserIds)) gift.receiverUserIds = [];
         if (!gift.receiverUserIds.includes(auth.userId)) {
           gift.receiverUserIds.push(auth.userId);

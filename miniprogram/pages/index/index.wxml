@@ -104,5 +104,11 @@
     <sc-icon name="chevron" color="soft" size="{{26}}" />
   </view>
 
+  <!-- B 端企业 / 门店冠名烟花样板入口（不喧宾夺主，直击店主与销售顾问） -->
+  <view class="b2b-bar" bindtap="onOpenB2bDemo">
+    <text class="t-sub c-ochre">门店 / 企业主？点此预览「品牌冠名烟花礼盒」样板</text>
+    <sc-icon name="chevron" color="ochre" size="{{26}}" />
+  </view>
+
   <privacy-sheet />
 </view>

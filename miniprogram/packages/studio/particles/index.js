@@ -2,7 +2,11 @@ const { MiniParticleEngine, SCENE_ATMOSPHERE } = require('../utils/fireworks');
 const { VisionGestureController } = require('../utils/vision-gesture');
 const { createCard, uploadAudioBase64, uploadImageBase64, getBaseUrl } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
+const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
+const { track } = require('../../../utils/track');
 const app = getApp();
+
+const FREE_PHOTO_LIMIT = 2;
 
 function defaultFutureDate() {
   const d = new Date(Date.now() + 86400000);
@@ -65,6 +69,7 @@ Page({
     voiceDuration: 0,
 
     photos: [],
+    multiPhotoUnlocked: false,
 
     gestureEnabled: false,
     gestureHint: '单指旋转 · 双指缩放 · 点击照片卡放大查看',
@@ -73,7 +78,10 @@ Page({
   },
 
   onLoad(options = {}) {
-    this.setData({ themeClass: app.getThemeClass() });
+    this.setData({
+      themeClass: app.getThemeClass(),
+      multiPhotoUnlocked: isPerkUnlocked('particlesMultiPhoto')
+    });
     if (options.effect) {
       const found = EFFECTS.find((e) => e.key === options.effect);
       if (found) {
@@ -225,6 +233,7 @@ Page({
 
   onReady() {
     this.initCanvas();
+    preloadRewardedAd('particlesMultiPhoto');
   },
 
   onHide() {
@@ -450,12 +459,8 @@ Page({
     this.engine.setPhotoImages(list);
   },
 
-  onChoosePhoto() {
-    const remain = 9 - this.data.photos.length;
-    if (remain <= 0) {
-      wx.showToast({ title: '最多可挂载 9 张照片', icon: 'none' });
-      return;
-    }
+  _openPhotoPicker(remain) {
+    if (remain <= 0) return;
     wx.chooseMedia({
       count: remain,
       mediaType: ['image'],
@@ -470,7 +475,8 @@ Page({
           uploading: true,
           failed: false
         }));
-        const nextPhotos = this.data.photos.concat(added).slice(0, 9);
+        const cap = this.data.multiPhotoUnlocked ? 9 : FREE_PHOTO_LIMIT;
+        const nextPhotos = this.data.photos.concat(added).slice(0, cap);
         this.setData({ photos: nextPhotos, deployStatus: 'idle', lastCardId: '' }, () => {
           this.syncEnginePhotos();
         });
@@ -479,6 +485,30 @@ Page({
         }
       }
     });
+  },
+
+  onUnlockMultiPhoto() {
+    track('ad_entry_show', { perk: 'particlesMultiPhoto', from: 'particles_link' });
+    unlockByRewardedAd('particlesMultiPhoto').then((res) => {
+      if (!res.ok) return;
+      this.setData({ multiPhotoUnlocked: true }, () => {
+        const remain = 9 - this.data.photos.length;
+        if (remain > 0) this._openPhotoPicker(remain);
+      });
+    });
+  },
+
+  onChoosePhoto() {
+    if (this.data.photos.length >= 9) {
+      wx.showToast({ title: '最多可挂载 9 张照片', icon: 'none' });
+      return;
+    }
+    if (!this.data.multiPhotoUnlocked && this.data.photos.length >= FREE_PHOTO_LIMIT) {
+      this.onUnlockMultiPhoto();
+      return;
+    }
+    const cap = this.data.multiPhotoUnlocked ? 9 : FREE_PHOTO_LIMIT;
+    this._openPhotoPicker(cap - this.data.photos.length);
   },
 
   uploadSinglePhoto(id, tempPath) {

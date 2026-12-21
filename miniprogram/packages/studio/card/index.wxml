@@ -67,6 +67,11 @@
         <view class="cinema-btn-primary" bindtap="onMakeMine">我也做一张 3D 贺卡</view>
         <view class="cinema-btn-ghost" bindtap="onSpark">星河散开</view>
       </view>
+
+      <!-- 拆封后底部克制原生广告插槽（未配置广告位自动隐藏） -->
+      <view wx:if="{{nativeAdUnitId && !nativeAdHidden}}" class="native-ad-slot">
+        <ad-custom unit-id="{{nativeAdUnitId}}" binderror="onNativeAdError"></ad-custom>
+      </view>
     </view>
   </view>
 </view>

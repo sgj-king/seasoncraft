@@ -2,7 +2,7 @@ const { RELATIONS, WISH_SIGNS, getBlessing } = require('../utils/blessings');
 const { HANABI_PRESETS, BACKDROPS } = require('../utils/hanabi-templates');
 const { createGift, uploadAudioBase64, uploadImageBase64, getBaseUrl } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
-const { unlockByRewardedAd, isPerkUnlocked } = require('../../../utils/ads');
+const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
 const { canUseVirtualPayment, requestGiftPackPayment } = require('../../../utils/payment');
 const { track } = require('../../../utils/track');
 
@@ -100,6 +100,7 @@ Page({
     });
 
     this.initRecorder();
+    preloadRewardedAd('finaleName');
   },
 
   initRecorder() {

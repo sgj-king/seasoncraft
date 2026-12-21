@@ -9,7 +9,7 @@ const {
 } = require('../utils/hanabi-templates');
 const { HanabiSimulatorEngine } = require('../utils/hanabi-engine');
 const { VisionGestureController } = require('../utils/vision-gesture');
-const { unlockByRewardedAd, isPerkUnlocked } = require('../../../utils/ads');
+const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
 const { track } = require('../../../utils/track');
 const app = getApp();
 
@@ -137,6 +137,7 @@ Page({
         this.engine.setSizeScale(0.88);
         this.engine.setAutoPlay(!this.data.isSharedView);
         this.engine.start();
+        preloadRewardedAd('limitedPreset');
 
         if (this.pendingSharedShow && this.pendingSharedShow.length > 0) {
           setTimeout(() => {

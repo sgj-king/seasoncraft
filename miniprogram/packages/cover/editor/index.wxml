@@ -95,7 +95,7 @@
       </view>
     </scroll-view>
     <view wx:if="{{activePendantUrl}}" class="pendant-dl" bindtap="onSavePendant">
-      {{pendantSaving ? '保存中…' : '存透明挂件'}}
+      {{pendantSaving ? '保存中…' : (cleanCoverUnlocked ? '存透明挂件' : '解锁透明挂件')}}
     </view>
   </view>
 
@@ -120,14 +120,14 @@
       <text class="t-sub c-ochre">{{showDecor ? '切回纯净原画' : '叠加题字与印章'}}</text>
     </view>
 
-    <!-- 激励视频卡点 2：去掉右下角小印章 -->
+    <!-- 激励视频卡点 2：解锁纯净无印章原图 + 1053×1746 透明破框挂件 -->
     <view wx:if="{{!cleanCoverUnlocked}}" class="clean-row" bindtap="onUnlockCleanCover">
       <text class="t-sub c-soft">右下角带“岁时集”小印章</text>
-      <text class="t-sub c-red">去掉右下角小印章</text>
+      <text class="t-sub c-red">去印章 + 解锁透明挂件</text>
     </view>
   </view>
 
-  <view class="ai-footnote">素材由 AI 辅助生成 · 支持保存 957×1278 纯净底图与 1053×1746 透明破框挂件</view>
+  <view class="ai-footnote">素材由 AI 辅助生成 · 可作拜年海报，或供满 100 粉视频号创作者上传微信红包封面开放平台自制</view>
 
   <!-- 底部固定主操作栏 -->
   <view class="bottom-fixed">

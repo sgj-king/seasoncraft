@@ -5,12 +5,14 @@ const API_ENDPOINTS = {
   release: 'https://api.example.com'
 };
 
-// 流量主激励视频广告位 ID（开通流量主后填入；留空时开发环境直通）
+// 流量主广告位 ID（开通累计 1000 UV 流量主后填入；留空时自动无感直通/隐藏）
 const AD_UNITS = {
   finaleName: '',
   cleanCover: '',
   limitedPreset: '',
-  petExtraScenes: ''
+  petExtraScenes: '',
+  particlesMultiPhoto: '', // 3D 粒子挂载 3-9 张多图影集激励视频
+  openBottomNative: ''     // 拆封页信纸底部原生模板广告 (<ad-custom>)
 };
 
 // 微信一次性订阅消息模板 ID（在公众平台申请后填入）

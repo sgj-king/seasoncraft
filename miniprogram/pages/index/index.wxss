@@ -181,3 +181,13 @@
   padding: 22rpx 8rpx;
   border-top: 1rpx solid var(--line);
 }
+
+.b2b-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 22rpx;
+  border-radius: 10rpx;
+  background-color: var(--paper-card);
+  border: 1rpx dashed rgba(224, 184, 115, 0.35);
+}

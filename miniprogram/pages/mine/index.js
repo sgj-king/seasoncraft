@@ -133,6 +133,10 @@ Page({
     wx.navigateTo({ url: '/packages/gift/compose/index' });
   },
 
+  onOpenB2bDemo() {
+    wx.navigateTo({ url: '/packages/gift/open/index?id=demo_b2b' });
+  },
+
   onRemName(e) { this.setData({ newRemName: e.detail.value }); },
   onRemDate(e) { this.setData({ newRemDate: e.detail.value }); },
 

@@ -81,16 +81,29 @@
         <text class="t-sub c-soft">{{signText}}</text>
       </view>
 
-      <!-- B 端品牌定制落款（有品牌信息时展示） -->
+      <!-- B 端品牌定制名片条（含品牌 Logo 或首字徽章） -->
       <view wx:if="{{brandName}}" class="brand-foot">
-        <text class="t-sub c-ochre">{{brandName}}</text>
-        <text wx:if="{{brandSlogan}}" class="t-sub c-soft"> · {{brandSlogan}}</text>
+        <image wx:if="{{brandLogoUrl}}" class="brand-logo" src="{{brandLogoUrl}}" mode="aspectFill" />
+        <view wx:else class="brand-monogram serif">{{brandInitial || '礼'}}</view>
+        <view class="brand-texts">
+          <view class="t-sub c-ochre bold">{{brandName}}</view>
+          <view wx:if="{{brandSlogan}}" class="t-sub c-soft">{{brandSlogan}}</view>
+        </view>
       </view>
 
-      <!-- 核心裂变回赠栏 -->
-      <view class="reply-actions">
+      <!-- 核心裂变回赠栏 / B 端门店定制直连客服 -->
+      <view wx:if="{{isB2bDemo}}" class="reply-actions">
+        <button class="seal-btn flex-1 b2b-cta" open-type="contact">咨询定制同款门店烟花</button>
+        <view class="ghost-btn home-btn" bindtap="onGoHome">做个人免费版</view>
+      </view>
+      <view wx:else class="reply-actions">
         <view class="seal-btn flex-1" bindtap="onReplyGift">回一份给 {{fromName}}</view>
         <view class="ghost-btn home-btn" bindtap="onGoHome">我也做一份</view>
+      </view>
+
+      <!-- 拆封阅读后底部克制原生广告插槽（未配置广告位 ID 时自动隐藏） -->
+      <view wx:if="{{nativeAdUnitId && !nativeAdHidden}}" class="native-ad-slot">
+        <ad-custom unit-id="{{nativeAdUnitId}}" binderror="onNativeAdError"></ad-custom>
       </view>
     </view>
   </view>

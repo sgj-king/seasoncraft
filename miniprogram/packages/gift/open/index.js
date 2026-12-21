@@ -3,6 +3,7 @@ const { BACKDROPS, HANABI_PRESETS, parseSeqToShow } = require('../utils/hanabi-t
 const { getReverseRelation } = require('../utils/blessings');
 const { fetchGift, createReminder } = require('../../../utils/api');
 const { requestSubscribe } = require('../../../utils/subscribe');
+const { AD_UNITS } = require('../../../utils/config');
 const { track } = require('../../../utils/track');
 const app = getApp();
 
@@ -34,6 +35,29 @@ const FALLBACK_DEMO = {
   unlockAt: ''
 };
 
+const FALLBACK_B2B_DEMO = {
+  id: 'demo_b2b',
+  isOwner: false,
+  auditStatus: 'pass',
+  from: { name: '山岚茶室' },
+  to: { name: '尊贵会员', relation: 'colleague' },
+  note: { text: '感谢这一年的偏爱与相伴，新岁头采春茶已备好，邀您闲坐品茗。', voiceUrl: '', voiceSec: 0 },
+  hanabi: {
+    enabled: true,
+    backdrop: 'harbor_bridge',
+    presetKey: 'cny_zero',
+    seq: HANABI_PRESETS[0].seq,
+    finaleText: '山岚茶礼'
+  },
+  brand: {
+    name: '山岚茶室 · 岁末贵宾定制',
+    slogan: '凭此烟花卡到店享新岁头采品鉴席',
+    logoUrl: ''
+  },
+  sign: { enabled: true, title: '财源广进', text: '新岁新气象，诸事皆顺遂。' },
+  unlockAt: ''
+};
+
 Page({
   data: {
     themeClass: 'theme-dark',
@@ -59,6 +83,11 @@ Page({
     signText: '',
     brandName: '',
     brandSlogan: '',
+    brandLogoUrl: '',
+    brandInitial: '',
+    isB2bDemo: false,
+    nativeAdUnitId: AD_UNITS.openBottomNative || '',
+    nativeAdHidden: false,
     unlockAt: '',
     reminderSaved: false,
 
@@ -108,6 +137,8 @@ Page({
       .catch((err) => {
         if (id === 'demo_cny') {
           this.applyGift(FALLBACK_DEMO);
+        } else if (id === 'demo_b2b') {
+          this.applyGift(FALLBACK_B2B_DEMO);
         } else {
           this.setData({ loadError: (err && err.message) || '礼盒不存在或暂不可查看' });
         }
@@ -141,6 +172,9 @@ Page({
       signText: (g.sign && g.sign.text) || '',
       brandName: (g.brand && g.brand.name) || '',
       brandSlogan: (g.brand && g.brand.slogan) || '',
+      brandLogoUrl: (g.brand && g.brand.logoUrl) || '',
+      brandInitial: ((g.brand && g.brand.name) || '').trim().slice(0, 1),
+      isB2bDemo: g.id === 'demo_b2b',
       unlockAt: g.unlockAt || ''
     });
 
@@ -330,6 +364,10 @@ Page({
 
   onGoHome() {
     wx.switchTab({ url: '/pages/index/index' });
+  },
+
+  onNativeAdError() {
+    this.setData({ nativeAdHidden: true });
   },
 
   onShareAppMessage() {

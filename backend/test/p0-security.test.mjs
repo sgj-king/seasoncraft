@@ -601,6 +601,14 @@ test('pre-launch hardening: malformed URL, prod callback guard, JWT exp, WebP MI
     assert.equal(card.status, 201);
     assert.equal(card.json.theme, '#7CC8FF');
     assert.deepEqual(card.json.photoUrls, [upWebp.json.imageUrl]);
+
+    // 8. Built-in B2B branded firework showcase (demo_b2b) serves cleanly without polluting user's received list
+    const b2bDemo = await api(ctx.baseUrl, '/api/gifts/demo_b2b', { token });
+    assert.equal(b2bDemo.status, 200);
+    assert.equal(b2bDemo.json.hanabi.finaleText, '山岚茶礼');
+    assert.ok(b2bDemo.json.brand && b2bDemo.json.brand.name.includes('山岚茶室'));
+    const myRecv = await api(ctx.baseUrl, '/api/gifts/mine?type=received', { token });
+    assert.equal(myRecv.json.gifts.some((g) => g.id === 'demo_b2b'), false);
   } finally {
     await ctx.close();
     await prodCtx.close();

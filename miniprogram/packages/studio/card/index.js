@@ -1,5 +1,6 @@
 const { MiniParticleEngine } = require('../utils/fireworks');
 const { fetchCard } = require('../../../utils/api');
+const { AD_UNITS } = require('../../../utils/config');
 const app = getApp();
 
 function formatRemaining(ms) {
@@ -37,7 +38,9 @@ Page({
     isUnsealed: false,
     holdProgress: 0,
     isPlayingVoice: false,
-    zoomPercent: 100
+    zoomPercent: 100,
+    nativeAdUnitId: AD_UNITS.openBottomNative || '',
+    nativeAdHidden: false
   },
 
   onShow() {
@@ -310,6 +313,10 @@ Page({
 
   onGoHome() {
     wx.switchTab({ url: '/pages/index/index' });
+  },
+
+  onNativeAdError() {
+    this.setData({ nativeAdHidden: true });
   },
 
   onShareAppMessage() {

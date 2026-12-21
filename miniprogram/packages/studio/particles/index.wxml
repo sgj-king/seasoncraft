@@ -72,7 +72,7 @@
       <view class="media-row">
         <view class="ghost-btn flex-1" bindtap="onChoosePhoto">
           <sc-icon name="image" color="ink" size="{{26}}" />
-          <text class="gap-l">{{photos.length ? '继续上传照片（' + photos.length + '/9）' : '上传自定义照片挂上 3D 造型'}}</text>
+          <text class="gap-l">{{photos.length ? ('继续上传照片（' + photos.length + '/' + (multiPhotoUnlocked ? 9 : 2) + '）') : '上传自定义照片挂上 3D 造型'}}</text>
         </view>
         <view wx:if="{{photos.length}}" class="ghost-btn mini-btn" bindtap="onClearPhoto">清空</view>
       </view>
@@ -87,9 +87,12 @@
             </view>
           </view>
         </scroll-view>
-        <text class="t-sub c-soft">已替换 3D 挂卡照片，直接点击画布中的任意小相片即可放大</text>
+        <text class="t-sub c-soft">已替换 3D 挂卡照片，点击画布中的任意小相片即可放大</text>
+        <text wx:if="{{!multiPhotoUnlocked}}" class="t-sub c-ochre" bindtap="onUnlockMultiPhoto">当前免费挂 2 张 · 点此解锁 9 张多图影集 ›</text>
       </view>
-      <view wx:else class="t-sub c-soft">当前已挂默认节日相片，点画布上的小照片即可放大，也可上传最多 9 张自己的照片替换</view>
+      <view wx:else class="t-sub c-soft">
+        默认已挂节日纪念相卡（点击画布小照片可放大）；免费可传 2 张，也可<text class="c-ochre" bindtap="onUnlockMultiPhoto">解锁 9 张多图挂拍</text>
+      </view>
 
       <view class="media-row">
         <view

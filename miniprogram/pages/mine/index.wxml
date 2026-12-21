@@ -108,13 +108,19 @@
       <switch checked="{{isDarkMode}}" color="#C84234" bindchange="onToggleTheme" />
     </view>
     <view class="hairline"></view>
-    <button class="contact-row" open-type="contact">
-      <view class="contact-left">
-        <view class="t-body bold">企业 / 门店定制节日贺卡</view>
-        <view class="t-sub c-soft">支持品牌烟花落款与批量客户礼盒，点击咨询客服</view>
+    <view class="b2b-section">
+      <button class="contact-row" open-type="contact">
+        <view class="contact-left">
+          <view class="t-body bold">企业 / 门店定制节日贺卡</view>
+          <view class="t-sub c-soft">专属 4 字烟花落款 + 门店名片卡，点击咨询客服定制</view>
+        </view>
+        <sc-icon name="chevron" color="soft" size="{{28}}" />
+      </button>
+      <view class="b2b-sample-row" bindtap="onOpenB2bDemo">
+        <text class="t-sub c-ochre">先拆一封「门店冠名烟花」样板看看效果</text>
+        <text class="t-sub c-ochre">看样板 ›</text>
       </view>
-      <sc-icon name="chevron" color="soft" size="{{28}}" />
-    </button>
+    </view>
     <view class="hairline"></view>
     <view class="cache-row" bindtap="onClearCache">
       <text class="t-body">清理本地缓存</text>

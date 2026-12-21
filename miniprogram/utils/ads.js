@@ -3,6 +3,27 @@ const { track } = require('./track');
 
 const DAILY_CAP = 2;
 const STORAGE_KEY = 'sc_ad_daily_state';
+const adInstances = {};
+
+function getRewardedAdInstance(unitId) {
+  if (!unitId || typeof wx === 'undefined' || !wx.createRewardedVideoAd) return null;
+  if (!adInstances[unitId]) {
+    adInstances[unitId] = wx.createRewardedVideoAd({ adUnitId: unitId });
+  }
+  return adInstances[unitId];
+}
+
+function preloadRewardedAd(perkKey) {
+  const unitId = AD_UNITS[perkKey] || '';
+  if (!unitId || isPerkUnlocked(perkKey) || !canPromptAdToday()) return;
+  const ad = getRewardedAdInstance(unitId);
+  if (ad && typeof ad.load === 'function') {
+    try {
+      const p = ad.load();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {}
+  }
+}
 
 function todayKey() {
   const d = new Date();
@@ -54,7 +75,8 @@ function unlockByRewardedAd(perkKey) {
   const unitId = AD_UNITS[perkKey] || '';
   track('ad_entry_click', { perk: perkKey });
 
-  if (!unitId || typeof wx === 'undefined' || !wx.createRewardedVideoAd) {
+  const ad = getRewardedAdInstance(unitId);
+  if (!ad) {
     markPerkUnlocked(perkKey);
     if (getEnvVersion() === 'develop') {
       wx.showToast({ title: '已解锁（未配置广告位）', icon: 'none' });
@@ -68,7 +90,6 @@ function unlockByRewardedAd(perkKey) {
   }
 
   return new Promise((resolve) => {
-    const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
     let settled = false;
     const finish = (res) => {
       if (settled) return;
@@ -118,5 +139,6 @@ module.exports = {
   DAILY_CAP,
   isPerkUnlocked,
   canPromptAdToday,
+  preloadRewardedAd,
   unlockByRewardedAd
 };

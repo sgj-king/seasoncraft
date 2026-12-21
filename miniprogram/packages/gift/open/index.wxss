@@ -48,8 +48,55 @@
 .mt-lg { margin-top: 32rpx; width: 100%; }
 .full-w { width: 100%; }
 .brand-foot {
-  text-align: center;
-  padding-top: 6rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 10rpx;
+  background-color: var(--paper-deep);
+  border: 1rpx solid rgba(224, 184, 115, 0.28);
+}
+
+.brand-logo {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  border: 1rpx solid rgba(224, 184, 115, 0.5);
+  flex-shrink: 0;
+}
+
+.brand-monogram {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background-color: rgba(200, 66, 52, 0.2);
+  border: 1rpx solid rgba(224, 184, 115, 0.5);
+  color: var(--ochre);
+  font-size: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.bold { font-weight: 600; }
+
+button.b2b-cta:not([size='mini']),
+.b2b-cta {
+  margin: 0;
+  font-size: 27rpx;
+}
+
+.native-ad-slot {
+  width: 100%;
+  margin-top: 6rpx;
+  border-radius: 10rpx;
+  overflow: hidden;
 }
 
 .countdown {

@@ -3,7 +3,7 @@ const { renderMotifScene, drawLantern } = require('../utils/motif-renderer');
 const { PENDANT_PRESETS } = require('../../../utils/cover-catalog');
 const { getBaseUrl } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
-const { unlockByRewardedAd, isPerkUnlocked } = require('../../../utils/ads');
+const { unlockByRewardedAd, isPerkUnlocked, preloadRewardedAd } = require('../../../utils/ads');
 const { track } = require('../../../utils/track');
 const app = getApp();
 
@@ -166,6 +166,7 @@ Page({
         this.ctx = this.canvas.getContext('2d');
         this.renderCover();
       });
+    preloadRewardedAd('cleanCover');
     setTimeout(() => this.scrollToActiveTheme(), 120);
   },
 
@@ -465,7 +466,21 @@ Page({
     this.setData({ pendantKey: key, activePendantUrl }, () => this.renderCover());
   },
 
-  onSavePendant() {
+  showCoverUsageGuide(isPendant) {
+    if (this._shownUsageGuide) {
+      wx.showToast({ title: isPendant ? '透明挂件已保存' : '封面原图已保存', icon: 'success' });
+      return;
+    }
+    this._shownUsageGuide = true;
+    wx.showModal({
+      title: isPendant ? '透明破框挂件已存入相册' : '高清封面原图已存入相册',
+      content: '普通用户可直接作为朋友圈或聊天拜年美图发送；若你的视频号/公众号满 100 粉丝，可在电脑端登录微信官方 cover.weixin.qq.com 上传 957×1278 底图与透明挂件自制微信红包封面。',
+      showCancel: false,
+      confirmText: '知道了'
+    });
+  },
+
+  _doSavePendant() {
     if (!this.data.activePendantUrl || this.data.pendantSaving) return;
     this.setData({ pendantSaving: true });
     const fullUrl = `${getBaseUrl()}${this.data.activePendantUrl}`;
@@ -490,7 +505,8 @@ Page({
             filePath: dl.tempFilePath,
             success: () => {
               this.setData({ pendantSaving: false });
-              wx.showToast({ title: '透明挂件已保存', icon: 'success' });
+              track('pendant_save', { key: this.data.pendantKey });
+              this.showCoverUsageGuide(true);
             },
             fail: () => {
               this.setData({ pendantSaving: false });
@@ -504,6 +520,22 @@ Page({
         wx.showToast({ title: '挂件下载失败', icon: 'none' });
       }
     });
+  },
+
+  onSavePendant() {
+    if (!this.data.activePendantUrl || this.data.pendantSaving) return;
+    if (!this.data.cleanCoverUnlocked) {
+      track('ad_entry_show', { perk: 'cleanCover', from: 'pendant' });
+      unlockByRewardedAd('cleanCover').then((res) => {
+        if (!res.ok) return;
+        this.setData({ cleanCoverUnlocked: true, exportStatus: 'idle' }, () => {
+          this.renderCover();
+          this._doSavePendant();
+        });
+      });
+      return;
+    }
+    this._doSavePendant();
   },
 
   onHeadlineInput(e) {
@@ -614,7 +646,7 @@ Page({
               success: () => {
                 this.setData({ exportStatus: 'done' });
                 track('cover_save', { mode: this.data.studioMode, clean: this.data.cleanCoverUnlocked });
-                wx.showToast({ title: '已保存', icon: 'success' });
+                this.showCoverUsageGuide(false);
               },
               fail: () => {
                 this.setData({ exportStatus: 'idle' });

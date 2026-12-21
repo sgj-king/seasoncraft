@@ -1,7 +1,7 @@
 <view class="paper-page entry-page {{themeClass}}">
   <view class="entry-head">
     <view class="serif t-h1">2027 新年红包封面</view>
-    <view class="t-sub c-soft mt-xs">20 款 957×1278 全幅高清模板 · 点选即预览、可换照片或直接保存</view>
+    <view class="t-sub c-soft mt-xs">20 款官方标准 957×1278 底图 + 透明破框挂件 · 可作拜年海报或创作者自制红包封面素材</view>
   </view>
 
   <!-- 可选：企业自有官方微信红包封面免费领取福利位（未配置自动隐藏） -->
@@ -100,7 +100,7 @@
     </scroll-view>
   </view>
 
-  <view class="ai-footnote">封面模板素材由 AI 辅助生成 · 点选可预览红包封盖效果与保存原图</view>
+  <view class="ai-footnote">封面素材由 AI 辅助生成 · 可直接保存发拜年美图，或上传微信红包封面开放平台（cover.weixin.qq.com）自制</view>
 
   <privacy-sheet />
 </view>
