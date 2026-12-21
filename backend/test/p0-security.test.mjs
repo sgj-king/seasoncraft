@@ -478,9 +478,12 @@ test('P2 backend: festivals feed, reminders + subscribe job, group wall firework
   }
 });
 
-test('2027 New Year HD covers and thumbnails serve cleanly with traversal protection', async () => {
+test('32 curated HD covers, thumbnails and 24 break-frame pendants serve cleanly with traversal protection', async () => {
   const ctx = await startTestServer();
   const keys = [
+    'sc_21_rose_crystal_arch', 'sc_22_sakura_moon_pavilion', 'sc_23_starlight_swan', 'sc_24_violet_bride_garland',
+    'sc_25_imperial_jade_dragon', 'sc_26_celadon_lotus_crane', 'sc_29_jade_mahjong_facai', 'sc_30_golden_wealth_tree',
+    'sc_32_koi_dragon_gate', 'sc_33_pet_corgi_lion', 'sc_35_pet_samoyed_snow', 'sc_36_pet_panda_jade',
     'ny_01_gilded_pegasus', 'ny_02_obsidian_dragon', 'ny_03_baroque_lion', 'ny_04_golden_phoenix', 'ny_05_gilded_shrine',
     'ny_06_azure_garland', 'ny_07_crystal_crane', 'ny_08_pearl_rabbit', 'ny_09_violet_butterfly', 'ny_10_starlight_koi',
     'ny_11_mother_of_pearl', 'ny_12_cloisonne_wealth', 'ny_13_dunhuang_apsara', 'ny_14_velvet_tangerine', 'ny_15_palace_lantern',
@@ -501,9 +504,12 @@ test('2027 New Year HD covers and thumbnails serve cleanly with traversal protec
       assert.ok(thumbBuf.length > 3_000 && thumbBuf.length < 100 * 1024, `thumbs/${key}.jpg size ${thumbBuf.length}`);
     }
 
-    // All 16 transparent 1053x1746 break-frame pendants (WeChat official <= 300KB PNG limit)
+    // All 25 transparent 1053x1746 break-frame pendants (WeChat official <= 300KB PNG limit)
     const pendants = [
       'frame_baroque_gold.png',
+      'sc_21_rose_crystal_arch_pendant.png', 'sc_22_sakura_moon_pavilion_pendant.png', 'sc_23_starlight_swan_pendant.png',
+      'sc_24_violet_bride_garland_pendant.png', 'sc_25_imperial_jade_dragon_pendant.png', 'sc_26_celadon_lotus_crane_pendant.png',
+      'sc_29_jade_mahjong_facai_pendant.png', 'sc_30_golden_wealth_tree_pendant.png', 'sc_32_koi_dragon_gate_pendant.png',
       'ny_01_gilded_pegasus_pendant.png', 'ny_02_obsidian_dragon_pendant.png', 'ny_03_baroque_lion_pendant.png',
       'ny_04_golden_phoenix_pendant.png', 'ny_05_gilded_shrine_pendant.png', 'ny_06_azure_garland_pendant.png',
       'ny_07_crystal_crane_pendant.png', 'ny_08_pearl_rabbit_pendant.png', 'ny_09_violet_butterfly_pendant.png',
@@ -586,22 +592,36 @@ test('pre-launch hardening: malformed URL, prod callback guard, JWT exp, WebP MI
     assert.equal(getWebp.headers.get('content-type'), 'image/webp');
     assert.equal(getWebp.headers.get('x-content-type-options'), 'nosniff');
 
-    // 7. Multi-photo + #RRGGBB hex theme persisted on creations
+    // 7. Multi-photo + #RRGGBB hex theme + new 3D effect & palace_snow backdrop persisted
     const card = await api(ctx.baseUrl, '/api/creations', {
       method: 'POST',
       token,
       body: {
         recipient: '老朋友',
-        title: 'Merry Christmas',
+        title: 'Eternal Rose',
         message: '冬日安暖',
-        effect: 'tree',
-        theme: '#7CC8FF',
+        effect: 'rose',
+        theme: '#FF6B8B',
         photoUrls: [upWebp.json.imageUrl]
       }
     });
     assert.equal(card.status, 201);
-    assert.equal(card.json.theme, '#7CC8FF');
+    assert.equal(card.json.effect, 'rose');
+    assert.equal(card.json.theme, '#FF6B8B');
     assert.deepEqual(card.json.photoUrls, [upWebp.json.imageUrl]);
+
+    const palaceGift = await api(ctx.baseUrl, '/api/gifts', {
+      method: 'POST',
+      token,
+      body: {
+        from: { name: '岁时' },
+        to: { name: '好友', relation: 'friend' },
+        note: { text: '紫禁雪夜烟花正美' },
+        hanabi: { enabled: true, backdrop: 'palace_snow', presetKey: 'palace_cny' }
+      }
+    });
+    assert.equal(palaceGift.status, 201);
+    assert.equal(palaceGift.json.hanabi.backdrop, 'palace_snow');
 
     // 8. Built-in B2B branded firework showcase (demo_b2b) serves cleanly without polluting user's received list
     const b2bDemo = await api(ctx.baseUrl, '/api/gifts/demo_b2b', { token });

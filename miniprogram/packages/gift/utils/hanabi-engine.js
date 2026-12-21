@@ -845,6 +845,60 @@ class HanabiSimulatorEngine {
           trail: [], maxTrail: 6, shed: false, strobe: true
         });
       });
+    } else if (type === 'brocade_crown') {
+      // 锦冠流星雨：超大香槟金伞冠 + 银白星闪尾端 + 绯紫花蕊（顶配日系花火质感）
+      const dirs = sample3DSphereDirections(132);
+      dirs.forEach((d, idx) => {
+        const spd = (3.4 + Math.random() * 1.35) * sc;
+        this.sparks.push({
+          x: r.x, y: r.y,
+          vx: d.x * spd, vy: d.y * spd,
+          drag: 0.975, gravity: 0.034,
+          life: 1.0, decay: 0.0042 + Math.random() * 0.0015,
+          size: 2.35, depth: 0.62 + (d.z + 1) * 0.38,
+          rgb: idx % 3 === 0 ? silverRgb : goldRgb,
+          rgb2: idx % 4 === 0 ? outerA : hexToRgb('#FBBF24'),
+          trail: [], maxTrail: 16, shed: true, strobe: true
+        });
+      });
+      const heart = sample3DSphereDirections(46);
+      heart.forEach((d, idx) => {
+        const spd = (1.75 + Math.random() * 0.35) * sc;
+        this.sparks.push({
+          x: r.x, y: r.y,
+          vx: d.x * spd, vy: d.y * spd,
+          drag: 0.966, gravity: 0.020,
+          life: 1.0, decay: 0.0076,
+          size: 2.0, depth: 0.72 + (d.z + 1) * 0.28,
+          rgb: idx % 2 === 0 ? outerA : outerB,
+          rgb2: silverRgb,
+          trail: [], maxTrail: 8, shed: false, strobe: true
+        });
+      });
+    } else if (type === 'palm_gold') {
+      // 黄金椰树：14 条粗壮高亮弧形金色椰叶光束 + 银白树干闪光
+      const fronds = 14;
+      for (let f = 0; f < fronds; f++) {
+        const a = (Math.PI * 2 * f) / fronds + (Math.random() - 0.5) * 0.14;
+        const elev = (f % 2 === 0 ? 1.0 : 0.72) * (3.9 + Math.random() * 0.7) * sc;
+        const vxBase = Math.cos(a) * elev;
+        const vyBase = Math.sin(a) * elev * 0.78 - 0.65 * sc;
+        for (let k = 0; k < 7; k++) {
+          const j = 0.86 + k * 0.045;
+          this.sparks.push({
+            x: r.x, y: r.y,
+            vx: vxBase * j + (Math.random() - 0.5) * 0.22,
+            vy: vyBase * j + (Math.random() - 0.5) * 0.22,
+            drag: 0.972, gravity: 0.042,
+            life: 1.0, decay: 0.0050 + k * 0.0005,
+            size: k === 6 ? 2.8 : 2.1,
+            depth: 0.85,
+            rgb: k >= 5 ? silverRgb : goldRgb,
+            rgb2: f % 2 === 0 ? outerA : hexToRgb('#F59E0B'),
+            trail: [], maxTrail: 15, shed: true, strobe: k >= 4
+          });
+        }
+      }
     } else if (type === 'senrin') {
       // 千轮菊：先绽放 8 枚各自不同颜色的远景子花苞
       for (let c = 0; c < 8; c++) {

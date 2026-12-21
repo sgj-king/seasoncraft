@@ -1,14 +1,22 @@
 const { RESOURCES } = require('../utils/resources');
 const { MOTIF_KEYS, renderMotifScene } = require('../utils/motif-renderer');
+const { NEWYEAR_20_COVERS } = require('../../../utils/cover-catalog');
+const { getCoverBaseUrl, resolveMediaUrl } = require('../../../utils/api');
 const { ensureScope } = require('../../../utils/permission');
 const app = getApp();
 
 const POSTER_THEMES = {
-  gallery: { label: '黑金画廊', bg1: '#16141A', bg2: '#09090D', frame: '#DCA95D', text: '#FAF3E3', sub: '#C4BBA8', motif: 'zodiac' },
-  crimson: { label: '朱砂喜庆', bg1: '#8E1E18', bg2: '#4A0D0A', frame: '#F4D38B', text: '#FFF5E0', sub: '#F0D5A8', motif: 'koi' },
-  nordic: { label: '松墨雅绿', bg1: '#143328', bg2: '#0A1C16', frame: '#F2D28B', text: '#F4FAF6', sub: '#B8D4C7', motif: 'mountains' },
-  moon: { label: '银月星河', bg1: '#101A36', bg2: '#070B18', frame: '#C4D7FF', text: '#F2F6FF', sub: '#AABAE0', motif: 'aurora' }
+  gallery: { label: '黑金画廊', bg1: '#16141A', bg2: '#09090D', frame: '#DCA95D', text: '#FAF3E3', sub: '#C4BBA8', motif: 'zodiac', artKey: 'ny_01_gilded_pegasus' },
+  romance: { label: '玫瑰花嫁', bg1: '#230D19', bg2: '#0D050A', frame: '#F2B8C6', text: '#FFF4F7', sub: '#DFB6C4', motif: 'peony', artKey: 'sc_21_rose_crystal_arch' },
+  jade: { label: '帝王翠玉', bg1: '#0D2620', bg2: '#06120F', frame: '#E8C574', text: '#F4FBF8', sub: '#B4D6CB', motif: 'dunhuang', artKey: 'sc_25_imperial_jade_dragon' },
+  celadon: { label: '宋瓷天青', bg1: '#163136', bg2: '#0A191C', frame: '#E6CB8E', text: '#F4FAF8', sub: '#B5CFD1', motif: 'crane', artKey: 'sc_26_celadon_lotus_crane' },
+  crimson: { label: '朱砂喜庆', bg1: '#7B1914', bg2: '#3B0A08', frame: '#F4D38B', text: '#FFF5E0', sub: '#F0D5A8', motif: 'koi', artKey: 'sc_29_jade_mahjong_facai' },
+  violet: { label: '紫藤星河', bg1: '#191436', bg2: '#0A0818', frame: '#D8C2FF', text: '#F7F3FF', sub: '#C4B6E2', motif: 'aurora', artKey: 'sc_24_violet_bride_garland' },
+  nordic: { label: '松墨雅绿', bg1: '#143328', bg2: '#0A1C16', frame: '#F2D28B', text: '#F4FAF6', sub: '#B8D4C7', motif: 'mountains', artKey: 'sc_36_pet_panda_jade' },
+  moon: { label: '银月星河', bg1: '#101A36', bg2: '#070B18', frame: '#C4D7FF', text: '#F2F6FF', sub: '#AABAE0', motif: 'aurora', artKey: 'sc_22_sakura_moon_pavilion' }
 };
+
+const CURATED_POSTER_ARTS = NEWYEAR_20_COVERS.slice(0, 16);
 
 function pickMotifById(id, fallback) {
   if (!id) return fallback || 'zodiac';
@@ -24,7 +32,7 @@ function drawCover(ctx, img, dx, dy, dw, dh) {
   const br = dw / dh;
   let sx = 0, sy = 0, sw = iw, sh = ih;
   if (ir > br) { sw = ih * br; sx = (iw - sw) / 2; }
-  else { sh = iw / br; sy = (ih - sh) / 2; }
+  else { sh = iw / br; sy = (ih - sh) * 0.32; }
   ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 
@@ -32,8 +40,10 @@ Page({
   data: {
     themeClass: 'theme-dark',
     styles: Object.keys(POSTER_THEMES).map((k) => ({ key: k, label: POSTER_THEMES[k].label })),
-    styleKey: 'gallery',
-    motifKey: 'zodiac',
+    styleKey: 'romance',
+    motifKey: 'peony',
+    artKey: 'sc_21_rose_crystal_arch',
+    artName: '玫瑰水晶圣拱',
     headline: '岁序更新 · 梅开万福',
     subline: '愿新岁灯火可亲，家人闲坐，所行皆坦途。',
     photoPath: '',
@@ -41,14 +51,20 @@ Page({
   },
 
   onLoad(options = {}) {
+    this.remoteArtCache = {};
+    this.remoteArtLoading = {};
     this.setData({ themeClass: app.getThemeClass() });
     const item = RESOURCES.find((r) => r.id === options.id);
     if (item) {
       const map = { vermilion: 'crimson', pine: 'nordic', aurora: 'moon', gold: 'gallery' };
-      const styleKey = map[item.theme] || 'gallery';
+      const styleKey = map[item.theme] || 'romance';
+      const st = POSTER_THEMES[styleKey] || POSTER_THEMES.romance;
+      const art = CURATED_POSTER_ARTS.find((c) => c.key === st.artKey) || CURATED_POSTER_ARTS[0];
       this.setData({
         styleKey,
-        motifKey: pickMotifById(item.id, POSTER_THEMES[styleKey].motif),
+        motifKey: pickMotifById(item.id, st.motif),
+        artKey: art ? art.key : '',
+        artName: art ? art.name : '',
         headline: item.defaultTitle || item.titleZh,
         subline: item.defaultMsg || item.descZh
       });
@@ -68,6 +84,31 @@ Page({
     });
   },
 
+  loadArtIfNeeded(artKey) {
+    if (!this.canvas || !artKey) return null;
+    const item = NEWYEAR_20_COVERS.find((c) => c.key === artKey);
+    if (!item || !item.coverImage) return null;
+    const fullUrl = `${getCoverBaseUrl()}${item.coverImage}`;
+    if (this.remoteArtCache[fullUrl]) return this.remoteArtCache[fullUrl];
+    if (!this.remoteArtLoading[fullUrl]) {
+      this.remoteArtLoading[fullUrl] = true;
+      resolveMediaUrl(fullUrl)
+        .then((resolvedUrl) => {
+          if (!this.canvas) { this.remoteArtLoading[fullUrl] = false; return; }
+          const img = this.canvas.createImage();
+          img.onload = () => {
+            this.remoteArtCache[fullUrl] = img;
+            this.remoteArtLoading[fullUrl] = false;
+            this.renderPoster();
+          };
+          img.onerror = () => { this.remoteArtLoading[fullUrl] = false; };
+          img.src = resolvedUrl;
+        })
+        .catch(() => { this.remoteArtLoading[fullUrl] = false; });
+    }
+    return null;
+  },
+
   renderPoster() {
     if (!this.ctx) return;
     const ctx = this.ctx;
@@ -80,17 +121,26 @@ Page({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    // 典雅双层画廊金框
     ctx.strokeStyle = st.frame;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 42, W - 84, H - 84);
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(56, 56, W - 112, H - 112);
+    ctx.globalAlpha = 1;
 
-    const px = 80, py = 120, pw = 920, ph = 760;
+    const px = 84, py = 108, pw = 912, ph = 840;
     ctx.save();
     ctx.beginPath();
     ctx.rect(px, py, pw, ph);
     ctx.clip();
+    const artImg = !this.loadedImg ? this.loadArtIfNeeded(this.data.artKey) : null;
     if (this.loadedImg) {
       drawCover(ctx, this.loadedImg, px, py, pw, ph);
+    } else if (artImg) {
+      drawCover(ctx, artImg, px, py, pw, ph);
     } else {
       ctx.translate(px, py);
       renderMotifScene(ctx, pw, ph, {
@@ -103,38 +153,77 @@ Page({
         name: this.data.headline
       }, { isPet: false, showHint: false });
     }
+    // 画面底边柔暗过渡，衬托主画幅层次
+    const vig = ctx.createLinearGradient(0, py + ph - 160, 0, py + ph);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(8,6,6,0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(px, py + ph - 160, pw, 160);
     ctx.restore();
 
     ctx.strokeStyle = st.frame;
-    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(px, py, pw, ph);
+    ctx.globalAlpha = 1;
 
+    // 优雅题字区 + 朱红小印
     ctx.fillStyle = st.text;
-    ctx.font = 'bold 60px Georgia, serif';
+    ctx.font = 'bold 58px "Songti SC", Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText((this.data.headline || '岁岁安澜').slice(0, 14), W / 2, 1020);
+    ctx.fillText((this.data.headline || '岁岁安澜').slice(0, 14), W / 2, 1068);
+
+    const lineW = 140;
+    ctx.fillStyle = st.frame;
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(W / 2 - lineW / 2, 1102, lineW, 2);
+    ctx.globalAlpha = 1;
 
     ctx.fillStyle = st.sub;
-    ctx.font = '32px sans-serif';
-    ctx.fillText((this.data.subline || '').slice(0, 26), W / 2, 1110);
+    ctx.font = '32px "PingFang SC", sans-serif';
+    ctx.fillText((this.data.subline || '').slice(0, 26), W / 2, 1170);
 
+    // 底部雅致落款 + 朱砂方印
     ctx.fillStyle = st.frame;
     ctx.globalAlpha = 0.78;
-    ctx.font = '26px monospace';
-    ctx.fillText(`岁时集 · ${new Date().getFullYear()}`, W / 2, 1310);
+    ctx.font = '24px monospace';
+    ctx.fillText(`岁时集 · ${new Date().getFullYear()}`, W / 2, 1326);
     ctx.globalAlpha = 1;
+
+    ctx.save();
+    ctx.fillStyle = '#B83A2E';
+    ctx.fillRect(W - 148, 1272, 54, 54);
+    ctx.fillStyle = '#FAF4E8';
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('吉', W - 121, 1310);
+    ctx.restore();
   },
 
   onStyle(e) {
     const key = e.currentTarget.dataset.v;
-    const motif = (POSTER_THEMES[key] && POSTER_THEMES[key].motif) || 'zodiac';
-    this.setData({ styleKey: key, motifKey: motif, saveStatus: 'idle' }, () => this.renderPoster());
+    const st = POSTER_THEMES[key] || POSTER_THEMES.gallery;
+    const art = NEWYEAR_20_COVERS.find((c) => c.key === st.artKey);
+    this.setData({
+      styleKey: key,
+      motifKey: st.motif || 'zodiac',
+      artKey: art ? art.key : this.data.artKey,
+      artName: art ? art.name : this.data.artName,
+      saveStatus: 'idle'
+    }, () => this.renderPoster());
   },
 
   onNextMotif() {
-    const idx = MOTIF_KEYS.indexOf(this.data.motifKey);
-    const next = MOTIF_KEYS[(idx + 1) % MOTIF_KEYS.length];
-    this.setData({ motifKey: next, saveStatus: 'idle' }, () => this.renderPoster());
+    const idx = CURATED_POSTER_ARTS.findIndex((c) => c.key === this.data.artKey);
+    const nextArt = CURATED_POSTER_ARTS[(idx + 1) % CURATED_POSTER_ARTS.length];
+    const mIdx = MOTIF_KEYS.indexOf(this.data.motifKey);
+    const nextMotif = MOTIF_KEYS[(mIdx + 1) % MOTIF_KEYS.length];
+    this.setData({
+      artKey: nextArt ? nextArt.key : '',
+      artName: nextArt ? nextArt.name : '',
+      motifKey: nextMotif,
+      saveStatus: 'idle'
+    }, () => this.renderPoster());
   },
 
   onHeadline(e) { this.setData({ headline: e.detail.value, saveStatus: 'idle' }, () => this.renderPoster()); },

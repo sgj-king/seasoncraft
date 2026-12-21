@@ -16,6 +16,11 @@ function defaultFutureDate() {
 const EFFECTS = [
   { key: 'tree', label: '极光星树', script: 'Merry Christmas', colorKey: 'ice', hex: '#7CC8FF', msg: '愿冬日的星光落在你的肩头\n愿这一年的温柔与惊喜都如约而至' },
   { key: 'nianshou', label: '朱门宫灯', script: 'Happy New Year', colorKey: 'gold', hex: '#F3C773', msg: '岁序更新，灯火可亲\n愿新岁万事胜意，所行皆坦途' },
+  { key: 'rose', label: '玫瑰星云', script: 'Eternal Rose', colorKey: 'rose', hex: '#FF6B8B', msg: '把这朵永不凋零的星光玫瑰送给你\n愿每个寻常日子都被温柔偏爱' },
+  { key: 'butterfly', label: '蝶梦星河', script: 'Starry Butterfly', colorKey: 'violet', hex: '#C59BFF', msg: '愿你像穿过星河的蝴蝶\n轻盈自在，奔赴每一场心之所向' },
+  { key: 'koi', label: '锦鲤跃星', script: 'Lucky Koi', colorKey: 'amber', hex: '#FF9A4D', msg: '双鲤跃星池，好运正当时\n愿你所求皆如愿，所遇皆惊喜' },
+  { key: 'heart', label: '星环之心', script: 'Always Yours', colorKey: 'rose', hex: '#FF78B8', msg: '山海星环皆为你而转\n往后余生，想把所有偏爱都给你' },
+  { key: 'lotus', label: '莲池星灯', script: 'Serene Lotus', colorKey: 'pine', hex: '#7CE8C8', msg: '一池莲灯映清辉，岁岁安澜无忧愁\n愿你心宽事顺，平安喜乐常伴' },
   { key: 'cake', label: '星光蛋糕', script: 'Happy Birthday', colorKey: 'pink', hex: '#FF9CD0', msg: '愿这一岁的每一程都自带光芒\n所有期待与热爱都如期而至' },
   { key: 'moon', label: '沧海明月', script: 'Mid-Autumn Night', colorKey: 'aurora', hex: '#A6D4FF', msg: '清辉照万里，山海共此时\n愿月色与安暖长伴你左右' },
   { key: 'fireworks', label: '万象焰火', script: 'Starry Wishes', colorKey: 'gold', hex: '#F5CB74', msg: '把漫天盛放的星光与焰火\n都悄悄写进这一页送给你' }
@@ -24,9 +29,12 @@ const EFFECTS = [
 const COLOR_SWATCHES = [
   { key: 'ice', hex: '#7CC8FF', label: '极光蓝' },
   { key: 'gold', hex: '#F3C773', label: '暗夜金' },
-  { key: 'pink', hex: '#FF9CD0', label: '玫瑰粉' },
+  { key: 'rose', hex: '#FF6B8B', label: '玫瑰绯' },
+  { key: 'violet', hex: '#C59BFF', label: '紫霞星' },
   { key: 'vermilion', hex: '#FF7058', label: '朱砂红' },
-  { key: 'pine', hex: '#6CE8B8', label: '极光青' }
+  { key: 'pine', hex: '#6CE8B8', label: '翡翠青' },
+  { key: 'amber', hex: '#FF9A4D', label: '锦鲤橘' },
+  { key: 'silver', hex: '#D8E6FF', label: '月光银' }
 ];
 
 const SEALS = [

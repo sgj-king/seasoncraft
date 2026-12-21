@@ -1,10 +1,14 @@
-// 3D 极光星尘粒子引擎 v7.0（实体立体轮廓层 + 锐利微光星尘 + 可点击放大挂拍照片卡 + 顺滑放缩）
+// 3D 极光星尘粒子引擎 v8.0（10 大实体立体场景 + 体积光束/水面倒影 + 实时蝶翼扇动 + 可点击放大挂拍照片卡）
 
 const THEME_COLOR_MAP = {
   ice: '#7CC8FF',
   gold: '#F3C773',
+  rose: '#FF6B8B',
+  violet: '#C59BFF',
   vermilion: '#FF7058',
   pine: '#6CE8B8',
+  amber: '#FF9A4D',
+  silver: '#D8E6FF',
   aurora: '#A6D4FF',
   pink: '#FF9CD0'
 };
@@ -35,6 +39,71 @@ const SCENE_ATMOSPHERE = {
     auroraC: [188, 72, 118],
     bodyFill: [164, 30, 24],
     bodyRim: [255, 212, 126]
+  },
+  rose: {
+    name: '玫瑰星云',
+    defaultHex: '#FF6B8B',
+    skyTop: '#070205',
+    skyMid: '#15060E',
+    horizon: '#2E0F20',
+    lake: '#0D0409',
+    auroraA: [236, 66, 124],
+    auroraB: [248, 194, 126],
+    auroraC: [168, 74, 206],
+    bodyFill: [184, 32, 76],
+    bodyRim: [255, 196, 218]
+  },
+  butterfly: {
+    name: '蝶梦星河',
+    defaultHex: '#C59BFF',
+    skyTop: '#04020C',
+    skyMid: '#0D0820',
+    horizon: '#1F133E',
+    lake: '#080515',
+    auroraA: [188, 114, 255],
+    auroraB: [62, 208, 246],
+    auroraC: [238, 114, 198],
+    bodyFill: [122, 74, 214],
+    bodyRim: [228, 206, 255]
+  },
+  koi: {
+    name: '锦鲤跃星',
+    defaultHex: '#FF9A4D',
+    skyTop: '#02060B',
+    skyMid: '#06141F',
+    horizon: '#122C3A',
+    lake: '#051018',
+    auroraA: [246, 134, 62],
+    auroraB: [248, 208, 108],
+    auroraC: [52, 198, 188],
+    bodyFill: [208, 76, 36],
+    bodyRim: [255, 224, 148]
+  },
+  heart: {
+    name: '星环之心',
+    defaultHex: '#FF78B8',
+    skyTop: '#06020B',
+    skyMid: '#14071F',
+    horizon: '#2A1038',
+    lake: '#0B0413',
+    auroraA: [248, 98, 168],
+    auroraB: [152, 92, 242],
+    auroraC: [255, 204, 168],
+    bodyFill: [194, 54, 128],
+    bodyRim: [255, 214, 236]
+  },
+  lotus: {
+    name: '莲池星灯',
+    defaultHex: '#7CE8C8',
+    skyTop: '#010608',
+    skyMid: '#06151B',
+    horizon: '#102F36',
+    lake: '#041014',
+    auroraA: [72, 224, 186],
+    auroraB: [244, 138, 180],
+    auroraC: [248, 204, 116],
+    bodyFill: [64, 174, 150],
+    bodyRim: [220, 255, 244]
   },
   cake: {
     name: '星光蛋糕',
@@ -577,7 +646,7 @@ class MiniParticleEngine {
     this.sc = sc;
     const eff = this.effect;
 
-    const pushPoint = (tx, ty, tz, r, bright, isWhiteCore = false) => {
+    const pushPoint = (tx, ty, tz, r, bright, isWhiteCore = false, wingSide = 0) => {
       const sr = sc * (1.4 + Math.random() * 2.1);
       const sa = Math.random() * Math.PI * 2;
       const sp = Math.acos(2 * Math.random() - 1);
@@ -589,6 +658,7 @@ class MiniParticleEngine {
         r,
         bright,
         core: isWhiteCore,
+        wingSide,
         phase: Math.random() * Math.PI * 2
       });
     };
@@ -926,6 +996,420 @@ class MiniParticleEngine {
       }
       this.ribbonCurves.push(curve);
 
+    } else if (eff === 'rose') {
+      // 玫瑰星云：多层螺旋 3D 玫瑰花瓣 + 翡翠弧形花茎双叶 + 琉璃星罩 + 10 张挂拍照片卡
+      this.apexPoint = { x: 0, y: -sc * 0.56, z: 0 };
+      this.ribbonAlpha = 0.80;
+
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        const rr = sc * (0.14 + (i % 3) * 0.14);
+        this.bloomCores.push({
+          tx: Math.cos(a) * rr,
+          ty: -sc * 0.36 + (i % 3) * sc * 0.08,
+          tz: Math.sin(a) * rr,
+          size: sc * 0.24,
+          alpha: 0.16,
+          phase: i * 0.7
+        });
+      }
+
+      // 1. 28 片斐波那契螺旋 3D 玫瑰花瓣（内紧外展、瓣沿微卷高光）
+      const petalCount = 28;
+      for (let pi = 0; pi < petalCount; pi++) {
+        const ringT = pi / (petalCount - 1); // 0=花心, 1=外瓣
+        const baseAng = pi * 2.3999632;
+        const baseRad = sc * (0.09 + Math.pow(ringT, 0.85) * 0.56);
+        const tiltOut = 0.24 + ringT * 0.92;
+        const pH = sc * (0.30 + ringT * 0.26);
+        const pW = sc * (0.20 + ringT * 0.22);
+        const ptsPerPetal = 62;
+        for (let j = 0; j < ptsPerPetal; j++) {
+          const u = Math.random(); // 0=瓣根, 1=瓣尖
+          const v = (Math.random() * 2 - 1); // -1..1 左右宽度
+          const widthEnv = Math.sin(Math.pow(u, 0.72) * Math.PI);
+          const isRim = u > 0.82 || Math.abs(v) > 0.82;
+          const localW = v * pW * widthEnv;
+          const curl = u > 0.72 ? Math.pow((u - 0.72) / 0.28, 2) * sc * 0.10 * (0.4 + ringT) : 0;
+          const radial = baseRad + u * pH * Math.sin(tiltOut) + curl;
+          const y = -sc * 0.14 - u * pH * Math.cos(tiltOut) + Math.pow(Math.abs(v), 2) * sc * 0.05 + ringT * sc * 0.12;
+          const ang = baseAng + (localW / Math.max(radial, sc * 0.14));
+          pushPoint(
+            Math.cos(ang) * radial,
+            y,
+            Math.sin(ang) * radial,
+            isRim ? (1.65 + Math.random() * 0.85) : (1.05 + Math.random() * 0.9),
+            isRim ? 1.0 : (0.64 + ringT * 0.24),
+            isRim
+          );
+        }
+      }
+
+      // 2. 优美 S 形翡翠花茎 + 2 片立体锯齿玫瑰叶
+      for (let i = 0; i < 160; i++) {
+        const u = i / 159;
+        const sx = Math.sin(u * Math.PI * 1.15) * sc * 0.08;
+        const sy = sc * 0.04 + u * sc * 1.02;
+        const sz = Math.cos(u * Math.PI) * sc * 0.04;
+        pushPoint(sx + (Math.random() - 0.5) * 6, sy, sz + (Math.random() - 0.5) * 6, 1.35, 0.86, u < 0.15);
+      }
+      for (const side of [-1, 1]) {
+        const ly0 = side < 0 ? sc * 0.42 : sc * 0.62;
+        for (let i = 0; i < 95; i++) {
+          const u = Math.random();
+          const v = (Math.random() * 2 - 1);
+          const wEnv = Math.sin(u * Math.PI);
+          const lx = side * (sc * 0.06 + u * sc * 0.46);
+          const ly = ly0 - u * sc * 0.16 + v * sc * 0.11 * wEnv;
+          const lz = sc * 0.04 + v * sc * 0.08 * wEnv;
+          const isEdge = Math.abs(v) > 0.78 || Math.abs(v) < 0.08;
+          pushPoint(lx, ly, lz, isEdge ? 1.5 : 1.05, isEdge ? 0.95 : 0.72, isEdge);
+        }
+      }
+
+      // 3. 10 张环绕玫瑰星罩的可点击放大照片卡
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 + 0.2;
+        const u = i / 9;
+        const rr = sc * (0.94 + Math.sin(u * Math.PI) * 0.14);
+        this.photoSlots.push({
+          tx: Math.cos(ang) * rr,
+          ty: -sc * 0.58 + u * sc * 1.34,
+          tz: Math.sin(ang) * rr,
+          size: 19,
+          photoIdx: i,
+          phase: i * 0.85
+        });
+      }
+
+      // 4. 双螺旋缠绕玫瑰金丝带
+      for (let arm = 0; arm < 2; arm++) {
+        const curve = [];
+        const off = arm * Math.PI;
+        for (let i = 0; i <= 180; i++) {
+          const u = i / 180;
+          const ang = off + u * Math.PI * 2 * 2.5;
+          const rad = sc * (0.82 + Math.sin(u * Math.PI) * 0.28);
+          curve.push({ x: Math.cos(ang) * rad, y: -sc * 0.74 + u * sc * 1.72, z: Math.sin(ang) * rad, u });
+        }
+        this.ribbonCurves.push(curve);
+      }
+
+    } else if (eff === 'butterfly') {
+      // 蝶梦星河：对称 3D 幻紫星蝶双翼（tick 中自带 3D 实时扇动物理！）+ 蝶翼脉络 + 触角 + 8 张照片卡
+      this.apexPoint = { x: 0, y: -sc * 0.28, z: sc * 0.06 };
+      this.ribbonAlpha = 0.76;
+
+      for (let i = 0; i < 16; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        this.bloomCores.push({
+          tx: side * sc * (0.28 + (i % 4) * 0.14),
+          ty: -sc * 0.16 + ((i % 3) - 1) * sc * 0.22,
+          tz: 0,
+          size: sc * 0.25,
+          alpha: 0.14,
+          phase: i * 0.7
+        });
+      }
+
+      // 蝴蝶双翼极坐标轮廓（左翼 wingSide=-1, 右翼 wingSide=+1）
+      const wingContour = (t, isUpper) => {
+        if (isUpper) {
+          // 舒展上扬前翅
+          const x = sc * (0.08 + Math.sin(t) * 1.08 * (0.72 + 0.28 * Math.sin(t * 2)));
+          const y = -sc * (0.04 + Math.sin(t) * 0.88 * Math.cos(t * 0.62)) - sc * 0.06;
+          return { x, y };
+        }
+        // 圆润扇形后翅 + 凤尾燕尾
+        const tail = Math.exp(-Math.pow((t - 2.08) * 5.2, 2)) * sc * 0.28;
+        const x = sc * (0.06 + Math.sin(t) * 0.72) + tail * 0.35;
+        const y = sc * (0.08 + Math.pow(Math.sin(t * 0.85), 1.2) * 0.76) + tail;
+        return { x, y };
+      };
+
+      for (const side of [-1, 1]) {
+        // 上下双翼星尘填充 + 高亮翼缘与辐射翅脉
+        for (let i = 0; i < 960; i++) {
+          const isUpper = i < 580;
+          const t = 0.06 + Math.random() * (Math.PI - 0.12);
+          const c = wingContour(t, isUpper);
+          const isEdge = Math.random() < 0.38;
+          const isVein = !isEdge && Math.random() < 0.24;
+          const f = isEdge ? (0.93 + Math.random() * 0.08) : (0.14 + Math.pow(Math.random(), 0.72) * 0.82);
+          const tx = side * c.x * f;
+          const ty = c.y * f + (isUpper ? -sc * 0.04 : sc * 0.04);
+          const tz = (Math.random() - 0.5) * sc * 0.06 + Math.sin(f * Math.PI) * sc * 0.05;
+          pushPoint(tx, ty, tz, isEdge ? 1.65 : (isVein ? 1.45 : 1.05), isEdge ? 1.0 : (isVein ? 0.92 : 0.68), isEdge || isVein, side);
+        }
+        // 翼面华丽眼斑（ocelli）
+        const eyeX = side * sc * 0.64, eyeY = -sc * 0.36;
+        for (let i = 0; i < 42; i++) {
+          const a = (i / 42) * Math.PI * 2;
+          const rr = sc * (0.08 + (i % 2) * 0.05);
+          pushPoint(eyeX + Math.cos(a) * rr, eyeY + Math.sin(a) * rr, sc * 0.04, 1.7, 1.0, true, side);
+        }
+        // 纤细弧形金色触角
+        for (let i = 0; i < 24; i++) {
+          const u = i / 23;
+          const ax = side * (sc * 0.03 + Math.pow(u, 1.35) * sc * 0.24);
+          const ay = -sc * 0.32 - u * sc * 0.42 + Math.pow(u, 3) * sc * 0.08;
+          pushPoint(ax, ay, sc * 0.04, u > 0.85 ? 2.0 : 1.3, 0.96, true, 0);
+        }
+      }
+      // 蝶身胸腹星光轴
+      for (let i = 0; i < 120; i++) {
+        const u = i / 119;
+        const wBody = Math.sin(u * Math.PI) * sc * 0.055;
+        const a = Math.random() * Math.PI * 2;
+        pushPoint(Math.cos(a) * wBody, -sc * 0.34 + u * sc * 0.94, Math.sin(a) * wBody, 1.45, 0.95, true, 0);
+      }
+
+      // 8 张沿星蝶飞舞光轨分布的可点击照片卡
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + 0.38;
+        const rr = sc * 1.12;
+        this.photoSlots.push({
+          tx: Math.cos(ang) * rr,
+          ty: Math.sin(ang * 2) * sc * 0.34 - sc * 0.04,
+          tz: Math.sin(ang) * rr * 0.65,
+          size: 19,
+          photoIdx: i,
+          phase: i * 0.9
+        });
+      }
+
+      // ∞ 形流光蝶舞轨迹丝带
+      const curve = [];
+      for (let i = 0; i <= 200; i++) {
+        const u = i / 200;
+        const a = u * Math.PI * 2;
+        curve.push({
+          x: Math.sin(a) * sc * 1.24,
+          y: Math.sin(a * 2) * sc * 0.42 - sc * 0.06,
+          z: Math.cos(a) * sc * 0.72,
+          u
+        });
+      }
+      this.ribbonCurves.push(curve);
+
+    } else if (eff === 'koi') {
+      // 锦鲤跃星：太极双锦鲤立体游动曲面 + 流光莲纹涟漪 + 升腾金泡 + 10 张照片卡
+      this.apexPoint = { x: 0, y: -sc * 0.14, z: 0 };
+      this.ribbonAlpha = 0.82;
+
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        this.bloomCores.push({
+          tx: Math.cos(a) * sc * 0.56,
+          ty: Math.sin(a) * sc * 0.22 - sc * 0.04,
+          tz: Math.sin(a) * sc * 0.56,
+          size: sc * 0.24,
+          alpha: 0.14,
+          phase: i * 0.6
+        });
+      }
+
+      // 2 条首尾相追的 3D 太极游动锦鲤（每条 950 颗鱼身+丝纱尾鳍+胸鳍星尘）
+      for (let fi = 0; fi < 2; fi++) {
+        const baseAng = fi * Math.PI;
+        const yOff = fi === 0 ? -sc * 0.16 : sc * 0.12;
+        for (let i = 0; i < 950; i++) {
+          const u = Math.random(); // 0=鱼嘴, 0.55=鱼腹, 1.0=长纱尾尖
+          const arcSpan = 2.25;
+          const theta = baseAng + u * arcSpan;
+          const isTail = u > 0.66;
+          // 饱满流线鱼身宽度 + 扇形飘逸双尾鳍
+          const bodyProfile = isTail
+            ? (0.04 + Math.pow((u - 0.66) / 0.34, 1.25) * 0.28)
+            : Math.sin(Math.pow(u / 0.66, 0.72) * Math.PI) * 0.21;
+          const wave = Math.sin(u * 8.5 + fi * Math.PI) * sc * 0.045 * u;
+          const rTrack = sc * 0.64 + wave;
+          const crossA = Math.random() * Math.PI * 2;
+          const rCross = sc * bodyProfile * (Math.random() < 0.58 ? (0.84 + Math.random() * 0.16) : Math.random());
+          const radial = rTrack + Math.cos(crossA) * rCross;
+          const vy = yOff + Math.sin(theta * 2) * sc * 0.12 + (isTail
+            ? (Math.sin(crossA * 2) * rCross * 1.15)
+            : (Math.sin(crossA) * rCross * 0.76));
+          const isHighlight = isTail || Math.abs(Math.sin(crossA)) > 0.78 || u < 0.08;
+          pushPoint(
+            Math.cos(theta) * radial,
+            vy,
+            Math.sin(theta) * radial,
+            isTail ? (1.4 + Math.random() * 0.9) : (isHighlight ? 1.55 : 1.08),
+            isHighlight ? 0.98 : 0.74,
+            isHighlight
+          );
+        }
+      }
+      // 升腾金箔气泡与莲心微光
+      for (let i = 0; i < 220; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = sc * (0.12 + Math.random() * 0.95);
+        pushPoint(Math.cos(a) * rr, -sc * 0.72 + Math.random() * sc * 1.48, Math.sin(a) * rr, 1.2 + Math.random() * 1.1, 0.78, Math.random() < 0.35);
+      }
+
+      // 10 张环绕双鲤金池的可点击放大照片卡
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const rr = sc * 1.06;
+        this.photoSlots.push({
+          tx: Math.cos(ang) * rr,
+          ty: Math.sin(ang * 2) * sc * 0.28 - sc * 0.04,
+          tz: Math.sin(ang) * rr,
+          size: 19,
+          photoIdx: i,
+          phase: i * 0.8
+        });
+      }
+
+      // 双水波流光环带
+      for (let arm = 0; arm < 2; arm++) {
+        const curve = [];
+        const off = arm * Math.PI;
+        for (let i = 0; i <= 180; i++) {
+          const u = i / 180;
+          const a = off + u * Math.PI * 2 * 1.6;
+          const rad = sc * (0.86 + Math.sin(u * Math.PI) * 0.24);
+          curve.push({ x: Math.cos(a) * rad, y: Math.sin(a * 2) * sc * 0.22 + (arm === 0 ? -sc * 0.10 : sc * 0.10), z: Math.sin(a) * rad, u });
+        }
+        this.ribbonCurves.push(curve);
+      }
+
+    } else if (eff === 'heart') {
+      // 星环之心：饱满立体 3D 宝石心形（自带心跳律动）+ 双重倾斜土星极光星环 + 10 张照片卡
+      this.apexPoint = { x: 0, y: -sc * 0.56, z: 0 };
+      this.ribbonAlpha = 0.86;
+
+      for (let i = 0; i < 18; i++) {
+        const t = (i / 18) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3) / 17.5 * sc * 0.52;
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.5 * sc * 0.52 - sc * 0.08;
+        this.bloomCores.push({ tx: hx, ty: hy, tz: 0, size: sc * 0.26, alpha: 0.16, phase: i * 0.7 });
+      }
+
+      // 1,920 颗饱满 3D 立体宝石心粒子（密实亮边 + 凸起 3D 宝石厚度，任何角度都饱满立体！）
+      for (let i = 0; i < 1920; i++) {
+        const t = Math.random() * Math.PI * 2;
+        const isEdge = Math.random() < 0.42;
+        const fill = isEdge ? (0.94 + Math.random() * 0.07) : Math.pow(Math.random(), 0.58);
+        const hx = (16 * Math.pow(Math.sin(t), 3) / 17.5) * sc * 0.98 * fill;
+        const hy = (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.5) * sc * 0.98 * fill - sc * 0.12;
+        const thickness = Math.sqrt(Math.max(0.02, 1 - fill * fill * 0.92)) * sc * 0.46;
+        const hz = (Math.random() < 0.5 ? -1 : 1) * thickness * (isEdge ? 0.25 : (0.62 + Math.random() * 0.38));
+        pushPoint(hx, hy, hz, isEdge ? (1.65 + Math.random() * 0.9) : (1.1 + Math.random() * 0.95), isEdge ? 1.0 : 0.74, isEdge);
+      }
+      // 双倾斜星环微尘
+      for (let i = 0; i < 240; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = sc * (1.08 + Math.random() * 0.18);
+        const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+        const tilt = i % 2 === 0 ? 0.42 : -0.34;
+        pushPoint(x, x * Math.sin(tilt) - sc * 0.06, z, 1.15 + Math.random() * 0.9, 0.76, Math.random() < 0.35);
+      }
+
+      // 10 张沿倾斜星环悬挂的可点击放大照片卡
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const rr = sc * 1.12;
+        const x = Math.cos(a) * rr;
+        this.photoSlots.push({
+          tx: x,
+          ty: x * Math.sin(0.42) - sc * 0.06,
+          tz: Math.sin(a) * rr,
+          size: 19,
+          photoIdx: i,
+          phase: i * 0.85
+        });
+      }
+
+      // 双重交叉星环丝带
+      for (const tilt of [0.42, -0.34]) {
+        const curve = [];
+        const rad = sc * 1.16;
+        for (let i = 0; i <= 180; i++) {
+          const u = i / 180;
+          const a = u * Math.PI * 2;
+          const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+          curve.push({ x, y: x * Math.sin(tilt) - sc * 0.06 + z * 0.12, z, u });
+        }
+        this.ribbonCurves.push(curve);
+      }
+
+    } else if (eff === 'lotus') {
+      // 莲池星灯：三层错落 3D 绽放翡翠玉莲 + 璀璨金蕊 + 升腾祈福星火 + 10 张照片卡
+      this.apexPoint = { x: 0, y: -sc * 0.52, z: 0 };
+      this.ribbonAlpha = 0.78;
+
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const rr = sc * (i % 2 === 0 ? 0.20 : 0.46);
+        this.bloomCores.push({ tx: Math.cos(a) * rr, ty: sc * 0.06, tz: Math.sin(a) * rr, size: sc * 0.25, alpha: 0.16, phase: i });
+      }
+
+      // 3 层共 30 片尖瓣 3D 立体玉莲花瓣
+      const tiers = [
+        { count: 8, open: 0.48, len: sc * 0.64, wid: sc * 0.24, y0: sc * 0.14, pts: 58 },
+        { count: 10, open: 0.88, len: sc * 0.84, wid: sc * 0.30, y0: sc * 0.22, pts: 64 },
+        { count: 12, open: 1.24, len: sc * 0.98, wid: sc * 0.32, y0: sc * 0.30, pts: 60 }
+      ];
+      tiers.forEach((td, ti) => {
+        for (let pi = 0; pi < td.count; pi++) {
+          const baseAng = (pi / td.count) * Math.PI * 2 + ti * 0.31;
+          for (let j = 0; j < td.pts; j++) {
+            const u = Math.random(); // 0=花托, 1=莲瓣尖
+            const v = (Math.random() * 2 - 1);
+            const env = Math.sin(Math.pow(u, 0.78) * Math.PI) * (1 - 0.18 * u);
+            const isRim = u > 0.84 || Math.abs(v) > 0.80 || Math.abs(v) < 0.06;
+            const cup = Math.pow(u, 1.55) * td.open;
+            const rOut = sc * 0.12 + u * td.len * Math.sin(cup + 0.32);
+            const py = td.y0 - u * td.len * Math.cos(cup * 0.78) + Math.pow(Math.abs(v), 2) * sc * 0.06;
+            const ang = baseAng + (v * td.wid * env) / Math.max(rOut, sc * 0.18);
+            pushPoint(
+              Math.cos(ang) * rOut,
+              py,
+              Math.sin(ang) * rOut,
+              isRim ? (1.6 + Math.random() * 0.85) : (1.05 + Math.random() * 0.85),
+              isRim ? 1.0 : (0.68 + (2 - ti) * 0.08),
+              isRim
+            );
+          }
+        }
+      });
+      // 中央金蕊莲蓬 + 升腾祈福星灯粒子
+      for (let i = 0; i < 200; i++) {
+        const a = Math.random() * Math.PI * 2;
+        if (i < 120) {
+          const rr = sc * 0.22 * Math.sqrt(Math.random());
+          pushPoint(Math.cos(a) * rr, -sc * 0.02 - Math.cos((rr / (sc * 0.22)) * 1.4) * sc * 0.16, Math.sin(a) * rr, 1.75, 1.0, true);
+        } else {
+          const rr = sc * (0.24 + Math.random() * 0.76);
+          pushPoint(Math.cos(a) * rr, -sc * 0.96 + Math.random() * sc * 1.10, Math.sin(a) * rr, 1.25 + Math.random() * 1.1, 0.82, Math.random() < 0.4);
+        }
+      }
+
+      // 10 张悬浮在莲池上空的灯影照片卡
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const rr = sc * 1.08;
+        this.photoSlots.push({
+          tx: Math.cos(a) * rr,
+          ty: -sc * 0.14 + (i % 2 === 0 ? -sc * 0.26 : sc * 0.16),
+          tz: Math.sin(a) * rr,
+          size: 19,
+          photoIdx: i,
+          phase: i * 0.9
+        });
+      }
+
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2 * 1.8;
+        const rad = sc * (1.02 + Math.sin(u * Math.PI * 2) * 0.14);
+        curve.push({ x: Math.cos(a) * rad, y: sc * 0.22 - u * sc * 0.92, z: Math.sin(a) * rad, u });
+      }
+      this.ribbonCurves.push(curve);
+
     } else {
       // 万象焰火：48 条连续发光垂柳轨迹 + 24 条内层菊花蕊 + 10 张绽放挂拍照片卡
       this.apexPoint = { x: 0, y: -sc * 0.14, z: 0 };
@@ -1086,6 +1570,26 @@ class MiniParticleEngine {
     drawPlume(w * 0.58, h * 0.11, w * 1.04, h * 0.19, atm.auroraC, 14, w * 0.12, h * 0.10, 0.11, 10);
     drawPlume(-w * 0.04, h * 0.05, w * 0.44, h * 0.11, atm.auroraB, 14, w * 0.13, h * 0.08, 0.10, 9);
 
+    // 电影级柔和体积星光束（提升暗夜舞台景深与神圣氛围）
+    for (let bi = 0; bi < 3; bi++) {
+      const bx = w * (0.28 + bi * 0.22) + Math.sin(tSec * 0.32 + bi * 1.9) * 14;
+      const topW = w * 0.05;
+      const botW = w * 0.16;
+      const col = bi === 1 ? atm.auroraB : atm.auroraA;
+      const rayGrad = ctx.createLinearGradient(bx, 0, bx, horizonY);
+      rayGrad.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},0.075)`);
+      rayGrad.addColorStop(0.65, `rgba(${col[0]},${col[1]},${col[2]},0.028)`);
+      rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(bx - topW, 0);
+      ctx.lineTo(bx + topW, 0);
+      ctx.lineTo(bx + botW, horizonY);
+      ctx.lineTo(bx - botW, horizonY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     const mist = ctx.createLinearGradient(0, horizonY - 36, 0, horizonY + 34);
     mist.addColorStop(0, 'rgba(0,0,0,0)');
     mist.addColorStop(0.5, `rgba(${atm.auroraC[0]},${atm.auroraC[1]},${atm.auroraC[2]},0.15)`);
@@ -1128,6 +1632,17 @@ class MiniParticleEngine {
     lakeB.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lakeB;
     ctx.fillRect(w * 0.35, horizonY, w * 0.65, h - horizonY);
+
+    // 湖面动态水平星光倒影细波（增强暗夜倒影质感）
+    for (let ri = 0; ri < 14; ri++) {
+      const u = ri / 13;
+      const ry = horizonY + 12 + u * (h - horizonY - 22);
+      const rw = w * (0.28 - u * 0.14) * (0.75 + 0.25 * Math.sin(tSec * 1.7 + ri * 1.3));
+      const rx = w * this.centerXRatio + Math.sin(tSec * 1.1 + ri * 0.9) * 8;
+      const ra = (0.14 * (1 - u * 0.72)) * (0.65 + 0.35 * Math.sin(tSec * 2.2 + ri));
+      ctx.fillStyle = `rgba(${atm.bodyRim[0]},${atm.bodyRim[1]},${atm.bodyRim[2]},${ra.toFixed(3)})`;
+      ctx.fillRect(rx - rw * 0.5, ry, rw, 1.3);
+    }
     ctx.restore();
   }
 
@@ -1460,6 +1975,367 @@ class MiniParticleEngine {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      }
+
+    } else if (this.effect === 'rose') {
+      // 1. 翡翠花茎与双叶实体剪影
+      ctx.strokeStyle = `rgba(74, 208, 148, ${(0.78 * vis).toFixed(2)})`;
+      ctx.lineWidth = 3.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        const p = project(Math.sin(u * Math.PI * 1.15) * sc * 0.08, sc * 0.04 + u * sc * 1.02, Math.cos(u * Math.PI) * sc * 0.04);
+        if (!p) continue;
+        if (i === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+
+      for (const side of [-1, 1]) {
+        const ly0 = side < 0 ? sc * 0.42 : sc * 0.62;
+        const p0 = project(side * sc * 0.06, ly0, sc * 0.03);
+        const p1 = project(side * sc * 0.28, ly0 - sc * 0.16, sc * 0.09);
+        const p2 = project(side * sc * 0.52, ly0 - sc * 0.14, sc * 0.04);
+        const p3 = project(side * sc * 0.28, ly0 + sc * 0.02, -sc * 0.02);
+        if (p0 && p1 && p2 && p3) {
+          ctx.fillStyle = `rgba(42, 146, 102, ${(0.56 * vis).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(148, 246, 198, ${(0.72 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(p0.px, p0.py);
+          ctx.quadraticCurveTo(p1.px, p1.py, p2.px, p2.py);
+          ctx.quadraticCurveTo(p3.px, p3.py, p0.px, p0.py);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // 2. 18 片按深度排序的 3D 立体玫瑰花瓣（从后向前叠加，一眼立辨丝绒水晶玫瑰！）
+      const petals = [];
+      for (let pi = 0; pi < 18; pi++) {
+        const ringT = pi / 17;
+        const baseAng = pi * 2.3999632;
+        const baseRad = sc * (0.10 + ringT * 0.50);
+        const tiltOut = 0.26 + ringT * 0.90;
+        const pH = sc * (0.30 + ringT * 0.24);
+        const pW = sc * (0.20 + ringT * 0.22);
+        const pts = [];
+        const outline = [
+          [0, 0], [0.42, -0.88], [0.85, -0.78], [1.0, 0], [0.85, 0.78], [0.42, 0.88]
+        ];
+        let zSum = 0;
+        for (const [u, v] of outline) {
+          const radial = baseRad + u * pH * Math.sin(tiltOut);
+          const py = -sc * 0.14 - u * pH * Math.cos(tiltOut) + ringT * sc * 0.12;
+          const ang = baseAng + (v * pW) / Math.max(radial, sc * 0.14);
+          const pr = project(Math.cos(ang) * radial, py, Math.sin(ang) * radial);
+          if (pr) { pts.push(pr); zSum += pr.z2; }
+        }
+        if (pts.length === outline.length) petals.push({ pts, zAvg: zSum / pts.length, ringT });
+      }
+      petals.sort((a, b) => b.zAvg - a.zAvg);
+      for (const pet of petals) {
+        const shade = 0.72 + (1 - pet.ringT) * 0.28;
+        ctx.fillStyle = `rgba(${Math.round(fr * shade)},${Math.round(fg * shade)},${Math.round(fb * shade)},${(0.52 * vis).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(${rr},${rg},${rb},${(0.76 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(pet.pts[0].px, pet.pts[0].py);
+        for (let j = 1; j < pet.pts.length; j++) ctx.lineTo(pet.pts[j].px, pet.pts[j].py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 3. 微妙透明水晶玻璃罩高光弧线
+      const domeTop = project(0, -sc * 0.92, 0);
+      const domeL = project(-sc * 0.84, sc * 0.82, 0);
+      const domeR = project(sc * 0.84, sc * 0.82, 0);
+      if (domeTop && domeL && domeR) {
+        ctx.strokeStyle = `rgba(255, 224, 238, ${(0.24 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(domeL.px, domeL.py);
+        ctx.bezierCurveTo(domeL.px, domeTop.py - 8, domeR.px, domeTop.py - 8, domeR.px, domeR.py);
+        ctx.stroke();
+      }
+
+    } else if (this.effect === 'butterfly') {
+      // 幻紫星蝶：实时 3D 扇动双翼 + 彩色琉璃渐变翼面 + 辐射翅脉 + 眼斑 + 触角
+      const flap = Math.sin(tSec * 2.8) * 0.42;
+      const cF = Math.cos(flap), sF = Math.sin(flap);
+      const projWing = (x, y, z, side) => {
+        const ax = Math.abs(x);
+        const wx = side * ax * cF;
+        const wz = z + ax * sF;
+        return project(wx, y, wz);
+      };
+
+      const drawHalfWing = (side, isUpper) => {
+        const pts = [];
+        for (let i = 0; i <= 26; i++) {
+          const t = (i / 26) * Math.PI;
+          let x, y;
+          if (isUpper) {
+            x = sc * (0.06 + Math.sin(t) * 1.08 * (0.72 + 0.28 * Math.sin(t * 2)));
+            y = -sc * (0.04 + Math.sin(t) * 0.88 * Math.cos(t * 0.62)) - sc * 0.10;
+          } else {
+            const tail = Math.exp(-Math.pow((t - 2.08) * 5.2, 2)) * sc * 0.28;
+            x = sc * (0.05 + Math.sin(t) * 0.72) + tail * 0.35;
+            y = sc * (0.12 + Math.pow(Math.sin(t * 0.85), 1.2) * 0.76) + tail;
+          }
+          const pr = projWing(side * x, y, 0, side);
+          if (pr) pts.push(pr);
+        }
+        if (pts.length < 6) return;
+        const pRoot = projWing(side * sc * 0.06, isUpper ? -sc * 0.08 : sc * 0.14, 0, side);
+        const pTip = pts[Math.floor(pts.length * 0.45)];
+        const wg = pRoot && pTip
+          ? ctx.createLinearGradient(pRoot.px, pRoot.py, pTip.px, pTip.py)
+          : null;
+        if (wg) {
+          wg.addColorStop(0, `rgba(${fr},${fg},${fb},${(0.62 * vis).toFixed(2)})`);
+          wg.addColorStop(0.6, `rgba(92, 168, 246, ${(0.44 * vis).toFixed(2)})`);
+          wg.addColorStop(1, `rgba(${rr},${rg},${rb},${(0.32 * vis).toFixed(2)})`);
+          ctx.fillStyle = wg;
+        } else {
+          ctx.fillStyle = `rgba(${fr},${fg},${fb},${(0.48 * vis).toFixed(2)})`;
+        }
+        ctx.strokeStyle = `rgba(${rr},${rg},${rb},${(0.86 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].px, pts[0].py);
+        for (const p of pts) ctx.lineTo(p.px, p.py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 华丽翼脉线条
+        if (pRoot) {
+          ctx.strokeStyle = `rgba(240, 228, 255, ${(0.45 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.0;
+          for (const idxRatio of [0.25, 0.45, 0.65, 0.82]) {
+            const tp = pts[Math.floor(pts.length * idxRatio)];
+            if (!tp) continue;
+            ctx.beginPath();
+            ctx.moveTo(pRoot.px, pRoot.py);
+            ctx.lineTo(tp.px, tp.py);
+            ctx.stroke();
+          }
+        }
+        // 前翅发光眼斑
+        if (isUpper) {
+          const ep = projWing(side * sc * 0.64, -sc * 0.36, sc * 0.03, side);
+          if (ep) {
+            ctx.strokeStyle = `rgba(255, 232, 174, ${(0.88 * vis).toFixed(2)})`;
+            ctx.fillStyle = `rgba(116, 230, 255, ${(0.42 * vis).toFixed(2)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(ep.px, ep.py, sc * 0.11 * ep.depth, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      };
+
+      for (const side of [-1, 1]) {
+        drawHalfWing(side, false);
+        drawHalfWing(side, true);
+      }
+
+      // 纤细星光蝶身 + 弧形金触角
+      const bTop = project(0, -sc * 0.34, sc * 0.03);
+      const bBot = project(0, sc * 0.56, sc * 0.03);
+      if (bTop && bBot) {
+        ctx.strokeStyle = `rgba(255, 240, 255, ${(0.92 * vis).toFixed(2)})`;
+        ctx.lineWidth = Math.max(3.5, 5.2 * bTop.depth);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(bTop.px, bTop.py); ctx.lineTo(bBot.px, bBot.py); ctx.stroke();
+      }
+      for (const side of [-1, 1]) {
+        const a0 = project(side * sc * 0.03, -sc * 0.32, sc * 0.04);
+        const a1 = project(side * sc * 0.14, -sc * 0.58, sc * 0.04);
+        const a2 = project(side * sc * 0.27, -sc * 0.66, sc * 0.04);
+        if (a0 && a1 && a2) {
+          ctx.strokeStyle = `rgba(255, 224, 158, ${(0.88 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(a0.px, a0.py); ctx.quadraticCurveTo(a1.px, a1.py, a2.px, a2.py); ctx.stroke();
+          ctx.fillStyle = '#FFF6D8';
+          ctx.beginPath(); ctx.arc(a2.px, a2.py, 2.8 * a2.depth, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+    } else if (this.effect === 'koi') {
+      // 太极双锦鲤实体流线鱼身 + 扇形飘逸丝纱尾鳍 + 同心金色水纹涟漪
+      for (let ri = 0; ri < 3; ri++) {
+        const rRad = sc * (0.45 + ri * 0.34);
+        ctx.strokeStyle = `rgba(255, 214, 134, ${((0.32 - ri * 0.08) * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let s = 0; s <= 36; s++) {
+          const a = (s / 36) * Math.PI * 2;
+          const pr = project(Math.cos(a) * rRad, sc * 0.32, Math.sin(a) * rRad);
+          if (!pr) continue;
+          if (s === 0) ctx.moveTo(pr.px, pr.py); else ctx.lineTo(pr.px, pr.py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      for (let fi = 0; fi < 2; fi++) {
+        const baseAng = fi * Math.PI;
+        const yOff = fi === 0 ? -sc * 0.16 : sc * 0.12;
+        const leftEdge = [], rightEdge = [];
+        for (let s = 0; s <= 24; s++) {
+          const u = s / 24;
+          const theta = baseAng + u * 2.25;
+          const isTail = u > 0.66;
+          const halfW = isTail
+            ? sc * (0.04 + Math.pow((u - 0.66) / 0.34, 1.2) * 0.24)
+            : sc * Math.sin(Math.pow(u / 0.66, 0.72) * Math.PI) * 0.19;
+          const wave = Math.sin(u * 8.5 + tSec * 3.0 + fi * Math.PI) * sc * 0.04 * u;
+          const rC = sc * 0.64 + wave;
+          const py = yOff + Math.sin(theta * 2) * sc * 0.12;
+          const pL = project(Math.cos(theta) * (rC - halfW), py, Math.sin(theta) * (rC - halfW));
+          const pR = project(Math.cos(theta) * (rC + halfW), py, Math.sin(theta) * (rC + halfW));
+          if (pL && pR) { leftEdge.push(pL); rightEdge.push(pR); }
+        }
+        if (leftEdge.length > 4) {
+          ctx.fillStyle = fi === 0
+            ? `rgba(226, 74, 38, ${(0.64 * vis).toFixed(2)})`
+            : `rgba(248, 212, 148, ${(0.52 * vis).toFixed(2)})`;
+          ctx.strokeStyle = fi === 0
+            ? `rgba(255, 224, 142, ${(0.90 * vis).toFixed(2)})`
+            : `rgba(255, 248, 232, ${(0.88 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(leftEdge[0].px, leftEdge[0].py);
+          for (const p of leftEdge) ctx.lineTo(p.px, p.py);
+          for (let j = rightEdge.length - 1; j >= 0; j--) ctx.lineTo(rightEdge[j].px, rightEdge[j].py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+    } else if (this.effect === 'heart') {
+      // 星环之心：饱满立体多面宝石红心（随心跳律动呼吸）+ 切面高光棱线
+      const beat = 1 + 0.036 * Math.pow(Math.max(0, Math.sin(tSec * 2.1)), 4);
+      const rim = [];
+      for (let i = 0; i <= 48; i++) {
+        const t = (i / 48) * Math.PI * 2;
+        const hx = (16 * Math.pow(Math.sin(t), 3) / 17.5) * sc * 0.98 * beat;
+        const hy = (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.5) * sc * 0.98 * beat - sc * 0.12;
+        const pr = project(hx, hy, 0);
+        if (pr) rim.push(pr);
+      }
+      if (rim.length > 8) {
+        const hc = project(0, -sc * 0.16, sc * 0.22);
+        const hg = hc
+          ? ctx.createRadialGradient(hc.px, hc.py, 4, hc.px, hc.py, sc * 1.05 * hc.depth)
+          : null;
+        if (hg) {
+          hg.addColorStop(0, `rgba(255, 206, 232, ${(0.62 * vis).toFixed(2)})`);
+          hg.addColorStop(0.55, `rgba(${fr},${fg},${fb},${(0.54 * vis).toFixed(2)})`);
+          hg.addColorStop(1, `rgba(116, 22, 74, ${(0.44 * vis).toFixed(2)})`);
+          ctx.fillStyle = hg;
+        } else {
+          ctx.fillStyle = `rgba(${fr},${fg},${fb},${(0.50 * vis).toFixed(2)})`;
+        }
+        ctx.strokeStyle = `rgba(${rr},${rg},${rb},${(0.92 * vis).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(rim[0].px, rim[0].py);
+        for (const p of rim) ctx.lineTo(p.px, p.py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 立体宝石切面经线（前后鼓起呈现钻石立体感）
+        for (const zSign of [-1, 1]) {
+          ctx.strokeStyle = `rgba(255, 228, 242, ${(0.34 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let i = 0; i <= 24; i++) {
+            const t = (i / 24) * Math.PI * 2;
+            const hx = (16 * Math.pow(Math.sin(t), 3) / 17.5) * sc * 0.56 * beat;
+            const hy = (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.5) * sc * 0.56 * beat - sc * 0.12;
+            const pr = project(hx, hy, zSign * sc * 0.34 * beat);
+            if (!pr) continue;
+            if (i === 0) ctx.moveTo(pr.px, pr.py); else ctx.lineTo(pr.px, pr.py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+
+    } else if (this.effect === 'lotus') {
+      // 莲池星灯：3 层按深度排序的 3D 立体玉莲花瓣 + 金蕊莲心 + 翠玉莲叶盘
+      const padPts = [];
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        const pr = project(Math.cos(a) * sc * 1.12, sc * 0.40, Math.sin(a) * sc * 1.12);
+        if (pr) padPts.push(pr);
+      }
+      if (padPts.length > 8) {
+        ctx.fillStyle = `rgba(24, 96, 84, ${(0.42 * vis).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(124, 232, 200, ${(0.56 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(padPts[0].px, padPts[0].py);
+        for (const p of padPts) ctx.lineTo(p.px, p.py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      const lPetals = [];
+      const lTiers = [
+        { count: 10, open: 1.22, len: sc * 0.96, wid: sc * 0.30, y0: sc * 0.30, col: [66, 178, 160], rim: [196, 255, 240] },
+        { count: 8, open: 0.86, len: sc * 0.82, wid: sc * 0.28, y0: sc * 0.22, col: [216, 126, 174], rim: [255, 224, 240] },
+        { count: 6, open: 0.48, len: sc * 0.62, wid: sc * 0.22, y0: sc * 0.14, col: [242, 186, 118], rim: [255, 246, 212] }
+      ];
+      lTiers.forEach((td, ti) => {
+        for (let pi = 0; pi < td.count; pi++) {
+          const baseAng = (pi / td.count) * Math.PI * 2 + ti * 0.34;
+          const pts = [];
+          const shape = [[0, 0], [0.35, -0.82], [0.72, -0.68], [1.0, 0], [0.72, 0.68], [0.35, 0.82]];
+          let zSum = 0;
+          for (const [u, v] of shape) {
+            const cup = Math.pow(u, 1.55) * td.open;
+            const rOut = sc * 0.12 + u * td.len * Math.sin(cup + 0.32);
+            const py = td.y0 - u * td.len * Math.cos(cup * 0.78);
+            const ang = baseAng + (v * td.wid) / Math.max(rOut, sc * 0.18);
+            const pr = project(Math.cos(ang) * rOut, py, Math.sin(ang) * rOut);
+            if (pr) { pts.push(pr); zSum += pr.z2; }
+          }
+          if (pts.length === shape.length) lPetals.push({ pts, zAvg: zSum / pts.length, col: td.col, rim: td.rim });
+        }
+      });
+      lPetals.sort((a, b) => b.zAvg - a.zAvg);
+      for (const lp of lPetals) {
+        ctx.fillStyle = `rgba(${lp.col[0]},${lp.col[1]},${lp.col[2]},${(0.50 * vis).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(${lp.rim[0]},${lp.rim[1]},${lp.rim[2]},${(0.84 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(lp.pts[0].px, lp.pts[0].py);
+        for (let j = 1; j < lp.pts.length; j++) ctx.lineTo(lp.pts[j].px, lp.pts[j].py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 中央金蕊莲心发光球
+      const coreP = project(0, -sc * 0.06, 0);
+      if (coreP) {
+        const cr = sc * 0.20 * coreP.depth;
+        const cg = ctx.createRadialGradient(coreP.px, coreP.py, 2, coreP.px, coreP.py, Math.max(6, cr));
+        cg.addColorStop(0, `rgba(255, 252, 224, ${(0.95 * vis).toFixed(2)})`);
+        cg.addColorStop(0.55, `rgba(248, 200, 96, ${(0.76 * vis).toFixed(2)})`);
+        cg.addColorStop(1, 'rgba(248, 180, 72, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(coreP.px, coreP.py, cr, 0, Math.PI * 2);
+        ctx.fill();
       }
 
     } else {
@@ -1820,7 +2696,7 @@ class MiniParticleEngine {
     this.scale += (this.targetScale - this.scale) * 0.18;
     this.salvoBoost *= 0.92;
 
-    const isFrontScene = this.effect === 'moon' || this.effect === 'nianshou';
+    const isFrontScene = this.effect === 'moon' || this.effect === 'nianshou' || this.effect === 'butterfly';
     const pausedForLightbox = Boolean(this.zoomedPhoto && !this.zoomedPhoto.closing);
     if (!pausedForLightbox) {
       if (isFrontScene) {
@@ -1923,10 +2799,27 @@ class MiniParticleEngine {
       this._drawSprite(ctx, this.sprites.bloom, pr.px, pr.py, bc.size * pr.depth * 1.15, bc.alpha * pulse * (1 - k * 0.45));
     }
 
+    const isButterfly = this.effect === 'butterfly';
+    const flapAngle = isButterfly ? Math.sin(tSec * 2.8) * 0.42 : 0;
+    const cosFlap = Math.cos(flapAngle), sinFlap = Math.sin(flapAngle);
+    const heartBeat = this.effect === 'heart' ? (1 + 0.036 * Math.pow(Math.max(0, Math.sin(tSec * 2.1)), 4)) : 1;
+
     for (const p of this.points) {
-      const lx = p.tx + (p.sx - p.tx) * k;
-      const ly = p.ty + (p.sy - p.ty) * k;
-      const lz = p.tz + (p.sz - p.tz) * k;
+      let lx = p.tx + (p.sx - p.tx) * k;
+      let ly = p.ty + (p.sy - p.ty) * k;
+      let lz = p.tz + (p.sz - p.tz) * k;
+      if (isButterfly && p.wingSide && k < 0.7) {
+        const ax = Math.abs(lx);
+        const wBlend = 1 - k;
+        const fx = p.wingSide * ax * cosFlap;
+        const fz = lz + ax * sinFlap;
+        lx = lx + (fx - lx) * wBlend;
+        lz = lz + (fz - lz) * wBlend;
+      } else if (heartBeat !== 1 && k < 0.7) {
+        lx *= heartBeat;
+        ly = (ly + this.sc * 0.12) * heartBeat - this.sc * 0.12;
+        lz *= heartBeat;
+      }
       const pr = project(lx, ly, lz);
       if (!pr) continue;
       // 强前后景深明暗对比，增强 3D 雕塑立体层次

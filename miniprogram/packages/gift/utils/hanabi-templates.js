@@ -8,6 +8,8 @@ const SHELL_TYPES = [
   { key: 'chrysanthemum', name: '大菊', sub: '拖尾长光轨', icon: '菊' },
   { key: 'peony', name: '牡丹', sub: '多彩星点球', icon: '牡' },
   { key: 'willow', name: '垂柳', sub: '金丝瀑布雨', icon: '柳' },
+  { key: 'brocade_crown', name: '锦冠', sub: '华丽金冠星瀑', icon: '冠' },
+  { key: 'palm_gold', name: '金椰', sub: '粗光束棕榈焰', icon: '椰' },
   { key: 'senrin', name: '千轮', sub: '满天星簇爆', icon: '千' },
   { key: 'saturn', name: '星环', sub: '双层光环', icon: '环' },
   { key: 'double_core', name: '双芯', sub: '同心双色菊', icon: '芯' }
@@ -17,6 +19,8 @@ const COLOR_PALETTES = [
   { key: 'rainbow', name: '绚丽多彩', colors: ['#FF4D6D', '#FFD166', '#38BDF8', '#4ADE80', '#C084FC', '#FFF3B0'] },
   { key: 'gold', name: '锦冠金绯', colors: ['#FFE8A3', '#FF9F1C', '#FF4D6D', '#38BDF8', '#FFF8DC'] },
   { key: 'sakura', name: '樱雪流霞', colors: ['#FF85B3', '#C084FC', '#FFE082', '#60A5FA', '#FFF0F6'] },
+  { key: 'violet_aurora', name: '紫霞极光', colors: ['#C084FC', '#F472B6', '#67E8F9', '#FFE8A3', '#EDE9FE'] },
+  { key: 'champagne', name: '香槟玫瑰', colors: ['#FDE68A', '#FB7185', '#F9A8D4', '#FEF3C7', '#FFF1F2'] },
   { key: 'ocean', name: '苍蓝星海', colors: ['#38BDF8', '#818CF8', '#FFD97D', '#5EEAD4', '#E0F2FE'] },
   { key: 'crimson', name: '朱砂百花', colors: ['#FF3B30', '#FFD166', '#FF85B3', '#4ADE80', '#FFF1D0'] },
   { key: 'jade', name: '翡翠极光', colors: ['#34D399', '#38BDF8', '#FFD166', '#F472B6', '#ECFDF5'] }
@@ -41,6 +45,21 @@ const BACKDROPS = [
     bridgeLine: { x1: 0.23, x2: 0.92, y: 0.651 }
   },
   {
+    key: 'palace_snow',
+    name: '紫禁雪夜',
+    icon: '宫',
+    image: '/packages/gift/assets/palace_snow.jpg',
+    waterRatio: 0.700,
+    launchPads: [
+      { x: 0.15, y: 0.59 }, { x: 0.28, y: 0.58 }, { x: 0.42, y: 0.57 },
+      { x: 0.56, y: 0.56 }, { x: 0.72, y: 0.58 }, { x: 0.86, y: 0.60 }
+    ],
+    beacons: [
+      { x: 0.49, y: 0.545 }, { x: 0.34, y: 0.612 }, { x: 0.65, y: 0.610 }
+    ],
+    bridgeLine: { x1: 0.08, x2: 0.92, y: 0.668 }
+  },
+  {
     key: 'harbor_bridge',
     name: '维港海湾',
     icon: '港',
@@ -59,7 +78,7 @@ const BACKDROPS = [
   }
 ];
 
-// 6 套成套编排方案（4 套免费 + 2 套限定）
+// 9 套成套编排方案（6 套免费 + 3 套限定）
 const HANABI_PRESETS = [
   {
     key: 'cny_zero',
@@ -67,7 +86,15 @@ const HANABI_PRESETS = [
     sub: '红金齐放 · 新年快乐',
     backdrop: 'city_river',
     isLimited: false,
-    seq: 's:double_core:crimson|s:willow:gold|t:pat_fest_1:crimson|s:senrin:gold|t:txt_fest_1:crimson'
+    seq: 's:double_core:crimson|s:brocade_crown:gold|t:pat_fest_1:crimson|s:senrin:gold|t:txt_fest_1:crimson'
+  },
+  {
+    key: 'palace_cny',
+    name: '紫禁瑞雪',
+    sub: '故宫雪夜 · 锦冠贺岁',
+    backdrop: 'palace_snow',
+    isLimited: false,
+    seq: 's:palm_gold:gold|s:brocade_crown:crimson|t:pat_fest_7:gold|s:willow:gold|t:txt_fest_3:gold'
   },
   {
     key: 'birthday',
@@ -75,7 +102,7 @@ const HANABI_PRESETS = [
     sub: '蛋糕彩球 · 生日快乐',
     backdrop: 'harbor_bridge',
     isLimited: false,
-    seq: 's:peony:rainbow|t:pat_fest_14:sakura|s:double_core:gold|s:willow:rainbow|t:txt_love_1:rainbow'
+    seq: 's:peony:rainbow|t:pat_fest_14:sakura|s:double_core:champagne|s:brocade_crown:rainbow|t:txt_love_1:rainbow'
   },
   {
     key: 'confess',
@@ -83,7 +110,15 @@ const HANABI_PRESETS = [
     sub: '双心樱粉 · 满眼是你',
     backdrop: 'harbor_bridge',
     isLimited: false,
-    seq: 't:pat_rom_1:sakura|s:peony:sakura|t:pat_rom_2:sakura|s:willow:gold|t:txt_love_5:sakura'
+    seq: 't:pat_rom_1:champagne|s:peony:sakura|t:pat_rom_2:champagne|s:brocade_crown:champagne|t:txt_love_5:sakura'
+  },
+  {
+    key: 'violet_rose',
+    name: '紫霞花雨',
+    sub: '星蝶玫瑰 · 浪漫极光',
+    backdrop: 'palace_snow',
+    isLimited: false,
+    seq: 't:pat_rom_8:violet_aurora|s:saturn:violet_aurora|t:pat_rom_11:champagne|s:brocade_crown:violet_aurora|t:txt_love_6:violet_aurora'
   },
   {
     key: 'casual',
@@ -97,9 +132,17 @@ const HANABI_PRESETS = [
     key: 'midautumn',
     name: '金色瀑布',
     sub: '限定 · 满屏金柳团圆',
+    backdrop: 'palace_snow',
+    isLimited: true,
+    seq: 's:brocade_crown:gold|s:willow:gold|t:pat_rom_5:gold|s:palm_gold:gold|s:willow:gold|t:txt_fest_13:gold'
+  },
+  {
+    key: 'koi_fortune',
+    name: '锦鲤暴富',
+    sub: '限定 · 金椰元宝鸿运',
     backdrop: 'city_river',
     isLimited: true,
-    seq: 's:willow:gold|s:willow:gold|t:pat_rom_5:gold|s:double_core:gold|s:willow:gold|t:txt_fest_13:gold'
+    seq: 's:palm_gold:gold|t:pat_fest_3:crimson|s:brocade_crown:gold|t:pat_fest_9:gold|s:senrin:crimson|t:txt_luck_2:gold'
   },
   {
     key: 'newyear_count',
@@ -107,7 +150,7 @@ const HANABI_PRESETS = [
     sub: '限定 · 满城齐放礼赞',
     backdrop: 'harbor_bridge',
     isLimited: true,
-    seq: 's:senrin:rainbow|s:double_core:gold|s:saturn:ocean|s:peony:crimson|s:willow:gold|t:txt_fest_17:rainbow'
+    seq: 's:senrin:rainbow|s:brocade_crown:gold|s:palm_gold:champagne|s:double_core:crimson|s:willow:gold|t:txt_fest_17:rainbow'
   }
 ];
 

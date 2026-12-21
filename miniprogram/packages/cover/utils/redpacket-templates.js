@@ -575,7 +575,14 @@ const COVER_THEMES = [
   ...LEGACY_COVER_THEMES.filter((t) => !t.hasRealArt)
 ];
 
-const NEWYEAR_PET_COVERS = NEWYEAR_20_COVERS.filter((c) => c.key === 'ny_19_ragdoll_cat' || c.key === 'ny_20_shiba_omamori');
+const NEWYEAR_PET_KEYS = new Set([
+  'sc_33_pet_corgi_lion',
+  'sc_35_pet_samoyed_snow',
+  'sc_36_pet_panda_jade',
+  'ny_19_ragdoll_cat',
+  'ny_20_shiba_omamori'
+]);
+const NEWYEAR_PET_COVERS = NEWYEAR_20_COVERS.filter((c) => NEWYEAR_PET_KEYS.has(c.key));
 
 const LEGACY_PET_THEMES = [
   {

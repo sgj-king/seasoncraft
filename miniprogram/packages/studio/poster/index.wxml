@@ -5,8 +5,8 @@
 
   <view class="paper-card block-card">
     <view class="row-between">
-      <text class="t-sub c-soft">版式配色</text>
-      <text wx:if="{{!photoPath}}" class="t-sub c-ochre" bindtap="onNextMotif">换一幅底纹插画</text>
+      <text class="t-sub c-soft">高定版式（{{artName || '典藏画幅'}}）</text>
+      <text wx:if="{{!photoPath}}" class="t-sub c-ochre" bindtap="onNextMotif">换一幅典藏原画 ›</text>
     </view>
     <view class="chip-row">
       <view
