@@ -4,7 +4,7 @@
  * 1. 动态江河与活态城市夜景：实时波动的江面涟漪与光柱倒影、缓行江面游船、楼顶闪烁航空警示灯、呼吸变幻的楼宇窗灯、跨江大桥流动车流
  * 2. 城市楼宇远景升空：烟花随机/就近从远处城市高楼楼顶升起，以真实远景透视比例与舒缓节奏升空（~1.1s）并优雅绽放（3.5~5s）
  * 3. 真实多彩火药光学：每发烟花均融合多色花瓣 + 异色内芯 + 变色星（変色星） + 锦冠流金余烬 + 末尾银白频闪（点滅），绝不单调单色
- * 4. 完整支持 120 款审核合规固定模板（60文字 + 60图案）与自定义编排烟花秀回放
+ * 4. 完整支持 140 款审核合规固定模板（80文字 + 60图案）与自定义编排烟花秀回放
  */
 
 const { COLOR_PALETTES, BACKDROPS } = require('./hanabi-templates');
@@ -899,6 +899,58 @@ class HanabiSimulatorEngine {
           });
         }
       }
+    } else if (type === 'crossette') {
+      // 十字裂变星弹（Crossette）：18 枚高亮主彗星飞出半程后在空中二次四分裂！
+      const dirs = sample3DSphereDirections(18);
+      dirs.forEach((d, idx) => {
+        const spd = (3.4 + Math.random() * 0.65) * sc;
+        this.sparks.push({
+          x: r.x, y: r.y,
+          vx: d.x * spd, vy: d.y * spd,
+          drag: 0.976, gravity: 0.022,
+          life: 1.0, decay: 0.0115,
+          size: 2.8, depth: 0.85,
+          rgb: idx % 2 === 0 ? goldRgb : outerA,
+          rgb2: silverRgb,
+          trail: [], maxTrail: 12, shed: true, strobe: false,
+          splitAt: 0.58,
+          splitRgb: rgbs[(idx + 1) % rgbs.length],
+          splitRgb2: goldRgb,
+          splitScale: sc
+        });
+      });
+    } else if (type === 'heart_ring') {
+      // 凌空心形星环：双层浪漫心形光环 + 中心钻闪花芯
+      const hPts = [];
+      addHeartPoints(hPts, 0, 0, 1.0, 84);
+      addHeartPoints(hPts, 0, 0, 0.56, 40);
+      hPts.forEach((p, idx) => {
+        const isInner = idx >= 84;
+        const spd = (isInner ? 3.2 : 4.25) * sc;
+        this.sparks.push({
+          x: r.x, y: r.y,
+          vx: p.x * spd, vy: p.y * spd,
+          drag: 0.958, gravity: 0.014,
+          life: 1.0, decay: 0.0056 + Math.random() * 0.0016,
+          size: isInner ? 1.9 : 2.35, depth: 0.92,
+          rgb: isInner ? goldRgb : outerA,
+          rgb2: isInner ? silverRgb : outerB,
+          trail: [], maxTrail: 9, shed: !isInner, strobe: true
+        });
+      });
+      const sparkleCore = sample3DSphereDirections(26);
+      sparkleCore.forEach((d) => {
+        const spd = (1.1 + Math.random() * 0.5) * sc;
+        this.sparks.push({
+          x: r.x, y: r.y,
+          vx: d.x * spd, vy: d.y * spd,
+          drag: 0.96, gravity: 0.012,
+          life: 1.0, decay: 0.0085,
+          size: 1.7, depth: 0.82,
+          rgb: silverRgb, rgb2: goldRgb,
+          trail: [], maxTrail: 4, shed: false, strobe: true
+        });
+      });
     } else if (type === 'senrin') {
       // 千轮菊：先绽放 8 枚各自不同颜色的远景子花苞
       for (let c = 0; c < 8; c++) {
@@ -1258,6 +1310,29 @@ class HanabiSimulatorEngine {
       s.x += s.vx;
       s.y += s.vy;
       s.life -= s.decay;
+
+      // 十字裂变星弹（Crossette）空中二次四分裂
+      if (s.splitAt && !s.didSplit && s.life <= s.splitAt && this.sparks.length < 1500) {
+        s.didSplit = true;
+        const baseA = Math.atan2(s.vy, s.vx) + Math.PI * 0.25;
+        const subSpd = 2.05 * (s.splitScale || 0.85);
+        this.flashes.push({ x: s.x, y: s.y, r: 5, maxR: 28, alpha: 0.48, rgb: s.splitRgb || s.rgb });
+        for (let k = 0; k < 4; k++) {
+          const ang = baseA + (Math.PI * 0.5) * k;
+          this.sparks.push({
+            x: s.x, y: s.y,
+            vx: s.vx * 0.28 + Math.cos(ang) * subSpd,
+            vy: s.vy * 0.28 + Math.sin(ang) * subSpd,
+            drag: 0.964, gravity: 0.026,
+            life: 0.86, decay: 0.0085 + Math.random() * 0.0025,
+            size: 1.95, depth: 0.88,
+            rgb: s.splitRgb || s.rgb, rgb2: s.splitRgb2 || s.rgb2,
+            trail: [], maxTrail: 10, shed: true, strobe: true
+          });
+        }
+        this.sparks.splice(i, 1);
+        continue;
+      }
 
       if (s.life <= 0.02 || s.y > wy + 2) {
         this.sparks.splice(i, 1);

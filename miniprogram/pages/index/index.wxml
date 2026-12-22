@@ -32,7 +32,7 @@
         <sc-icon name="chevron" color="soft" size="{{28}}" />
       </view>
       <view class="serif t-h2 sub-title">换节日封面</view>
-      <view class="t-sub c-soft sub-desc">32 款高定与萌宠拜年</view>
+      <view class="t-sub c-soft sub-desc">41 款高定与萌宠拜年</view>
     </view>
 
     <view class="paper-card sub-card" bindtap="onGoRelay">
@@ -50,7 +50,7 @@
         <sc-icon name="chevron" color="soft" size="{{28}}" />
       </view>
       <view class="serif t-h2 sub-title">3D 粒子贺卡</view>
-      <view class="t-sub c-soft sub-desc">10 款立体星尘 · 挂拍照片</view>
+      <view class="t-sub c-soft sub-desc">16 款动态立体星尘 · 挂拍照片</view>
     </view>
 
     <view class="paper-card sub-card" bindtap="onGoStudioHub">

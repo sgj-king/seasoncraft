@@ -44,7 +44,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '32 款高定浪漫、玉雕国潮与萌宠高清红包封面，点开直接换',
+      title: '41 款高定浪漫、非遗国潮与萌宠高清红包封面，点开直接换',
       path: '/pages/cover-entry/index'
     };
   }

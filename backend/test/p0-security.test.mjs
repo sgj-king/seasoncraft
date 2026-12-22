@@ -478,12 +478,15 @@ test('P2 backend: festivals feed, reminders + subscribe job, group wall firework
   }
 });
 
-test('32 curated HD covers, thumbnails and 24 break-frame pendants serve cleanly with traversal protection', async () => {
+test('41 curated HD covers, thumbnails and 32 break-frame pendants serve cleanly with traversal protection', async () => {
   const ctx = await startTestServer();
   const keys = [
     'sc_21_rose_crystal_arch', 'sc_22_sakura_moon_pavilion', 'sc_23_starlight_swan', 'sc_24_violet_bride_garland',
-    'sc_25_imperial_jade_dragon', 'sc_26_celadon_lotus_crane', 'sc_29_jade_mahjong_facai', 'sc_30_golden_wealth_tree',
-    'sc_32_koi_dragon_gate', 'sc_33_pet_corgi_lion', 'sc_35_pet_samoyed_snow', 'sc_36_pet_panda_jade',
+    'sc_25_imperial_jade_dragon', 'sc_26_celadon_lotus_crane', 'sc_27_amber_persimmon', 'sc_28_peony_gold_silk',
+    'sc_29_jade_mahjong_facai', 'sc_30_golden_wealth_tree', 'sc_31_birthday_crystal_cake', 'sc_32_koi_dragon_gate',
+    'sc_33_pet_corgi_lion', 'sc_34_pet_british_cat', 'sc_35_pet_samoyed_snow', 'sc_36_pet_panda_jade',
+    'sc_37_phoenix_crown_jade', 'sc_38_crystal_white_fox', 'sc_39_golden_qilin_cloud', 'sc_40_blue_porcelain_dragon',
+    'sc_41_pet_golden_retriever',
     'ny_01_gilded_pegasus', 'ny_02_obsidian_dragon', 'ny_03_baroque_lion', 'ny_04_golden_phoenix', 'ny_05_gilded_shrine',
     'ny_06_azure_garland', 'ny_07_crystal_crane', 'ny_08_pearl_rabbit', 'ny_09_violet_butterfly', 'ny_10_starlight_koi',
     'ny_11_mother_of_pearl', 'ny_12_cloisonne_wealth', 'ny_13_dunhuang_apsara', 'ny_14_velvet_tangerine', 'ny_15_palace_lantern',
@@ -504,12 +507,15 @@ test('32 curated HD covers, thumbnails and 24 break-frame pendants serve cleanly
       assert.ok(thumbBuf.length > 3_000 && thumbBuf.length < 100 * 1024, `thumbs/${key}.jpg size ${thumbBuf.length}`);
     }
 
-    // All 25 transparent 1053x1746 break-frame pendants (WeChat official <= 300KB PNG limit)
+    // All 32 transparent 1053x1746 break-frame pendants (WeChat official <= 300KB PNG limit)
     const pendants = [
       'frame_baroque_gold.png',
       'sc_21_rose_crystal_arch_pendant.png', 'sc_22_sakura_moon_pavilion_pendant.png', 'sc_23_starlight_swan_pendant.png',
       'sc_24_violet_bride_garland_pendant.png', 'sc_25_imperial_jade_dragon_pendant.png', 'sc_26_celadon_lotus_crane_pendant.png',
-      'sc_29_jade_mahjong_facai_pendant.png', 'sc_30_golden_wealth_tree_pendant.png', 'sc_32_koi_dragon_gate_pendant.png',
+      'sc_27_amber_persimmon_pendant.png', 'sc_28_peony_gold_silk_pendant.png', 'sc_29_jade_mahjong_facai_pendant.png',
+      'sc_30_golden_wealth_tree_pendant.png', 'sc_31_birthday_crystal_cake_pendant.png', 'sc_32_koi_dragon_gate_pendant.png',
+      'sc_37_phoenix_crown_jade_pendant.png', 'sc_38_crystal_white_fox_pendant.png', 'sc_39_golden_qilin_cloud_pendant.png',
+      'sc_40_blue_porcelain_dragon_pendant.png',
       'ny_01_gilded_pegasus_pendant.png', 'ny_02_obsidian_dragon_pendant.png', 'ny_03_baroque_lion_pendant.png',
       'ny_04_golden_phoenix_pendant.png', 'ny_05_gilded_shrine_pendant.png', 'ny_06_azure_garland_pendant.png',
       'ny_07_crystal_crane_pendant.png', 'ny_08_pearl_rabbit_pendant.png', 'ny_09_violet_butterfly_pendant.png',
@@ -523,6 +529,34 @@ test('32 curated HD covers, thumbnails and 24 break-frame pendants serve cleanly
       const pBuf = Buffer.from(await pRes.arrayBuffer());
       assert.ok(pBuf.length > 20_000 && pBuf.length <= 300 * 1024, `pendants/${pf} size ${pBuf.length} within WeChat 300KB limit`);
     }
+
+    // New Round 2 allowlists (3D scene phoenix, sakura theme, lake_lantern backdrop, lacquer relay cardStyle)
+    const login = await api(ctx.baseUrl, '/api/auth/wx-login', { method: 'POST', body: { code: 'round2-allowlist' } });
+    const token = login.json.token;
+    const cardR2 = await api(ctx.baseUrl, '/api/creations', {
+      method: 'POST',
+      token,
+      body: { recipient: '知己', title: '凤舞九天', message: '愿你展翅高飞', effect: 'phoenix', theme: 'sakura' }
+    });
+    assert.equal(cardR2.status, 201);
+    assert.equal(cardR2.json.effect, 'phoenix');
+    assert.equal(cardR2.json.theme, 'sakura');
+
+    const giftR2 = await api(ctx.baseUrl, '/api/gifts', {
+      method: 'POST',
+      token,
+      body: { to: { name: '好友' }, note: { text: '江南烟花送给你' }, hanabi: { backdrop: 'lake_lantern', seq: 's:crossette:gold|s:heart_ring:sakura' } }
+    });
+    assert.equal(giftR2.status, 201);
+    assert.equal(giftR2.json.hanabi.backdrop, 'lake_lantern');
+
+    const relayR2 = await api(ctx.baseUrl, '/api/relays', {
+      method: 'POST',
+      token,
+      body: { leftAuthor: '小岁', leftMessage: '岁岁欢喜', cardStyle: 'lacquer' }
+    });
+    assert.equal(relayR2.status, 201);
+    assert.equal(relayR2.json.cardStyle, 'lacquer');
 
     // Path traversal attempts must be blocked
     const trav1 = await fetch(`${ctx.baseUrl}/covers/thumbs/..%2F..%2Fpackage.json`);

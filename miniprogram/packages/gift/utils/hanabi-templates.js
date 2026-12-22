@@ -1,7 +1,7 @@
 /**
  * 岁时集 · 沉浸式花火大会模拟器（固定模板库）
  * 合规设计：全部采用精选固定模板（无自由手写/任意输入），满足微信小程序内容安全审核规范。
- * 总计 120 款固定烟花模板：60 款中文祝福文字烟花 + 60 款精致图案烟花。
+ * 总计 140 款固定烟花模板：80 款中文祝福文字烟花 + 60 款精致图案烟花。
  */
 
 const SHELL_TYPES = [
@@ -10,6 +10,8 @@ const SHELL_TYPES = [
   { key: 'willow', name: '垂柳', sub: '金丝瀑布雨', icon: '柳' },
   { key: 'brocade_crown', name: '锦冠', sub: '华丽金冠星瀑', icon: '冠' },
   { key: 'palm_gold', name: '金椰', sub: '粗光束棕榈焰', icon: '椰' },
+  { key: 'crossette', name: '十字', sub: '二次裂变流星', icon: '十' },
+  { key: 'heart_ring', name: '心环', sub: '凌空心形星环', icon: '心' },
   { key: 'senrin', name: '千轮', sub: '满天星簇爆', icon: '千' },
   { key: 'saturn', name: '星环', sub: '双层光环', icon: '环' },
   { key: 'double_core', name: '双芯', sub: '同心双色菊', icon: '芯' }
@@ -75,10 +77,36 @@ const BACKDROPS = [
       { x: 0.570, y: 0.654 }
     ],
     bridgeLine: { x1: 0.19, x2: 0.97, y: 0.638 }
+  },
+  {
+    key: 'lake_lantern',
+    name: '江南水乡',
+    icon: '水',
+    image: '/packages/gift/assets/lake_lantern.jpg',
+    waterRatio: 0.605,
+    launchPads: [
+      { x: 0.16, y: 0.56 }, { x: 0.30, y: 0.55 }, { x: 0.45, y: 0.54 },
+      { x: 0.60, y: 0.55 }, { x: 0.75, y: 0.56 }, { x: 0.88, y: 0.57 }
+    ],
+    beacons: [],
+    bridgeLine: null
+  },
+  {
+    key: 'snow_mountain',
+    name: '雪山极光',
+    icon: '雪',
+    image: '/packages/gift/assets/snow_mountain.jpg',
+    waterRatio: 0.645,
+    launchPads: [
+      { x: 0.18, y: 0.54 }, { x: 0.34, y: 0.52 }, { x: 0.50, y: 0.51 },
+      { x: 0.66, y: 0.52 }, { x: 0.82, y: 0.54 }
+    ],
+    beacons: [],
+    bridgeLine: null
   }
 ];
 
-// 9 套成套编排方案（6 套免费 + 3 套限定）
+// 12 套成套编排方案（8 套免费 + 4 套限定）
 const HANABI_PRESETS = [
   {
     key: 'cny_zero',
@@ -129,6 +157,22 @@ const HANABI_PRESETS = [
     seq: 's:chrysanthemum:rainbow|s:saturn:ocean|s:senrin:gold|t:txt_luck_12:gold'
   },
   {
+    key: 'jiangnan_moon',
+    name: '江南水月',
+    sub: '古镇灯夜 · 十字金柳',
+    backdrop: 'lake_lantern',
+    isLimited: false,
+    seq: 's:crossette:gold|t:pat_fest_6:champagne|s:willow:gold|s:heart_ring:sakura|t:txt_fest_14:gold'
+  },
+  {
+    key: 'alpine_aurora',
+    name: '雪山极光',
+    sub: '冰湖星夜 · 裂变星环',
+    backdrop: 'snow_mountain',
+    isLimited: false,
+    seq: 's:saturn:ocean|s:crossette:violet_aurora|t:pat_rom_5:ocean|s:brocade_crown:violet_aurora|t:txt_love_6:ocean'
+  },
+  {
     key: 'midautumn',
     name: '金色瀑布',
     sub: '限定 · 满屏金柳团圆',
@@ -145,6 +189,14 @@ const HANABI_PRESETS = [
     seq: 's:palm_gold:gold|t:pat_fest_3:crimson|s:brocade_crown:gold|t:pat_fest_9:gold|s:senrin:crimson|t:txt_luck_2:gold'
   },
   {
+    key: 'phoenix_gold',
+    name: '凤舞星河',
+    sub: '限定 · 江南灯夜鎏金礼赞',
+    backdrop: 'lake_lantern',
+    isLimited: true,
+    seq: 's:palm_gold:gold|s:crossette:crimson|t:pat_rom_18:gold|s:heart_ring:champagne|s:brocade_crown:gold|t:txt_luck_20:gold'
+  },
+  {
     key: 'newyear_count',
     name: '跨年倒数',
     sub: '限定 · 满城齐放礼赞',
@@ -155,10 +207,10 @@ const HANABI_PRESETS = [
 ];
 
 const TEMPLATE_CATEGORIES = [
-  { id: 'all', name: '全部120款' },
-  { id: 'wish_festival', name: '节庆文字(20)' },
-  { id: 'wish_love', name: '浪漫生日(20)' },
-  { id: 'wish_lucky', name: '暴富好运(20)' },
+  { id: 'all', name: '全部140款' },
+  { id: 'wish_festival', name: '节庆文字(27)' },
+  { id: 'wish_love', name: '浪漫生日(27)' },
+  { id: 'wish_lucky', name: '暴富好运(26)' },
   { id: 'shape_romance', name: '浪漫图案(20)' },
   { id: 'shape_festive', name: '国风节庆(20)' },
   { id: 'shape_cute', name: '萌趣万物(20)' }
@@ -169,7 +221,9 @@ const TEXT_FESTIVAL = [
   ['大吉大利', 'crimson'], ['步步高升', 'gold'], ['福星高照', 'crimson'], ['龙马精神', 'gold'],
   ['阖家幸福', 'sakura'], ['新春大吉', 'crimson'], ['元宵快乐', 'gold'], ['中秋快乐', 'gold'],
   ['团圆美满', 'gold'], ['花好月圆', 'sakura'], ['圣诞快乐', 'jade'], ['平安夜好', 'ocean'],
-  ['跨年快乐', 'rainbow'], ['辞旧迎新', 'gold'], ['瑞雪丰年', 'ocean'], ['鸿运当头', 'crimson']
+  ['跨年快乐', 'rainbow'], ['辞旧迎新', 'gold'], ['瑞雪丰年', 'ocean'], ['鸿运当头', 'crimson'],
+  ['柿柿如意', 'gold'], ['龙凤呈祥', 'crimson'], ['灯火可亲', 'gold'], ['岁岁欢愉', 'sakura'],
+  ['吉祥如意', 'crimson'], ['岁序更新', 'gold'], ['福满人间', 'crimson']
 ];
 
 const TEXT_LOVE = [
@@ -177,7 +231,9 @@ const TEXT_LOVE = [
   ['满眼是你', 'sakura'], ['星河是你', 'ocean'], ['浪漫不渝', 'sakura'], ['百年好合', 'crimson'],
   ['新婚快乐', 'crimson'], ['纪念快乐', 'gold'], ['遇见真好', 'sakura'], ['好想见你', 'ocean'],
   ['晚安好梦', 'ocean'], ['永远开心', 'rainbow'], ['天天快乐', 'rainbow'], ['青春永驻', 'jade'],
-  ['挚友常伴', 'gold'], ['感恩有你', 'gold'], ['一见倾心', 'sakura'], ['白头偕老', 'crimson']
+  ['挚友常伴', 'gold'], ['感恩有你', 'gold'], ['一见倾心', 'sakura'], ['白头偕老', 'crimson'],
+  ['双向奔赴', 'sakura'], ['岁岁相伴', 'champagne'], ['偏爱予你', 'sakura'], ['长乐未央', 'violet_aurora'],
+  ['怦然心动', 'sakura'], ['如期而至', 'ocean'], ['山海皆你', 'violet_aurora']
 ];
 
 const TEXT_LUCKY = [
@@ -185,7 +241,9 @@ const TEXT_LUCKY = [
   ['好运连连', 'crimson'], ['锦鲤附体', 'crimson'], ['逢考必过', 'jade'], ['金榜题名', 'gold'],
   ['前程似锦', 'ocean'], ['未来可期', 'ocean'], ['诸事顺遂', 'jade'], ['平安喜乐', 'gold'],
   ['顺风顺水', 'ocean'], ['升职加薪', 'gold'], ['水逆退散', 'jade'], ['无忧无虑', 'rainbow'],
-  ['自由热烈', 'crimson'], ['万事可期', 'gold'], ['所愿皆成', 'sakura'], ['星途璀璨', 'rainbow']
+  ['自由热烈', 'crimson'], ['万事可期', 'gold'], ['所愿皆成', 'sakura'], ['星途璀璨', 'rainbow'],
+  ['财源滚滚', 'gold'], ['八方来财', 'gold'], ['马到成功', 'crimson'], ['好事发生', 'rainbow'],
+  ['万事顺心', 'gold'], ['好运暴击', 'crimson']
 ];
 
 const PATTERN_ROMANCE = [

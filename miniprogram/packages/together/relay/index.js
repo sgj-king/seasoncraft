@@ -21,7 +21,18 @@ Page({
     isUploadingImage: false,
     submitting: false,
     savingSeal: false,
-    penColor: '#C84234'
+    penColor: '#C84234',
+    penWidth: 4,
+    penColors: ['#C84234', '#F3E9D8', '#DCA95D', '#FF8FB8', '#7CC8FF', '#6CE8B8', '#C59BFF', '#FF9A4D'],
+    stampChars: ['吉', '喜', '福', '爱', '顺', '旺'],
+    frameStyles: [
+      { key: 'polaroid', label: '双人拍立得' },
+      { key: 'boarding', label: '节日登机牌' },
+      { key: 'ticket', label: '复古票根' },
+      { key: 'lacquer', label: '黑金漆帖' },
+      { key: 'film', label: '胶片双格' },
+      { key: 'letter', label: '手写信笺' }
+    ]
   },
 
   onLoad(options) {
@@ -92,13 +103,38 @@ Page({
 
   onStyle(e) { this.setData({ cardStyle: e.currentTarget.dataset.v }); },
   onPenColor(e) { this.setData({ penColor: e.currentTarget.dataset.c }); },
+  onTogglePenWidth() { this.setData({ penWidth: this.data.penWidth === 4 ? 8 : 4 }); },
+
+  onStampSeal(e) {
+    const ch = e.currentTarget.dataset.ch || '吉';
+    if (!this.doodleCtx) return;
+    const ctx = this.doodleCtx;
+    const size = 46;
+    const x = Math.max(16, Math.min((this.doodleW || 260) - size - 16, (this.doodleW || 260) * (0.22 + Math.random() * 0.56)));
+    const y = Math.max(16, Math.min((this.doodleH || 140) - size - 16, (this.doodleH || 140) * (0.18 + Math.random() * 0.48)));
+    ctx.save();
+    ctx.translate(x + size / 2, y + size / 2);
+    ctx.rotate((Math.random() - 0.5) * 0.28);
+    ctx.fillStyle = 'rgba(196, 52, 42, 0.92)';
+    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.strokeStyle = '#FAF4E8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-size / 2 + 4, -size / 2 + 4, size - 8, size - 8);
+    ctx.fillStyle = '#FAF4E8';
+    ctx.font = 'bold 24px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, 0, 1);
+    ctx.restore();
+    if (wx.vibrateShort) wx.vibrateShort({ type: 'light' });
+  },
 
   onDrawStart(e) {
     if (!this.doodleCtx || !e.touches || !e.touches[0]) return;
     const t = e.touches[0];
     this.isDrawing = true;
     this.doodleCtx.strokeStyle = this.data.penColor;
-    this.doodleCtx.lineWidth = 4;
+    this.doodleCtx.lineWidth = this.data.penWidth || 4;
     this.doodleCtx.beginPath();
     this.doodleCtx.moveTo(t.x, t.y);
   },
@@ -304,12 +340,26 @@ Page({
         const ctx = canvas.getContext('2d');
         this.sealCanvas = canvas;
 
-        // 暗漆暖底
-        ctx.fillStyle = '#181310';
+        // 暗漆暖底渐变 + 双层漆金框线 + 四角回纹装饰
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#1D1612');
+        bgGrad.addColorStop(1, '#100C0A');
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(220, 169, 93, 0.48)';
+        ctx.strokeStyle = 'rgba(220, 169, 93, 0.56)';
         ctx.lineWidth = 2;
-        ctx.strokeRect(24, 24, W - 48, H - 48);
+        ctx.strokeRect(22, 22, W - 44, H - 44);
+        ctx.strokeStyle = 'rgba(220, 169, 93, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(32, 32, W - 64, H - 64);
+        // 四角典雅鎏金角花
+        ctx.strokeStyle = '#DCA95D';
+        ctx.lineWidth = 2.5;
+        [[22, 22, 1, 1], [W - 22, 22, -1, 1], [22, H - 22, 1, -1], [W - 22, H - 22, -1, -1]].forEach(([cx, cy, dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + dy * 28); ctx.lineTo(cx, cy); ctx.lineTo(cx + dx * 28, cy);
+          ctx.stroke();
+        });
 
         // 标题与纪念编号
         ctx.fillStyle = '#DCA95D';

@@ -10,12 +10,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const DEFAULT_JWT_SECRET = 'seasoncraft-dev-jwt-secret-change-in-prod';
-const VALID_EFFECTS = ['tree', 'cake', 'nianshou', 'moon', 'fireworks', 'rose', 'butterfly', 'koi', 'heart', 'lotus', 'snow', 'lantern', 'champagne'];
-const VALID_THEMES = ['gold', 'vermilion', 'pine', 'aurora', 'ice', 'pink', 'rose', 'violet', 'amber', 'silver'];
+const VALID_EFFECTS = ['tree', 'cake', 'nianshou', 'moon', 'fireworks', 'rose', 'butterfly', 'koi', 'heart', 'lotus', 'phoenix', 'crown', 'sakura', 'whale', 'galaxy', 'lanterns', 'snow', 'lantern', 'champagne'];
+const VALID_THEMES = ['gold', 'vermilion', 'pine', 'aurora', 'ice', 'pink', 'rose', 'violet', 'amber', 'silver', 'sakura', 'ocean'];
 const VALID_SEALS = ['crimson', 'gold', 'pine', 'star'];
 const VALID_SCENES = ['cny', 'birthday', 'valentine', 'midautumn', 'newyear', 'daily'];
 const VALID_RELATIONS = ['parent', 'elder', 'partner', 'friend', 'colleague', 'child'];
-const VALID_BACKDROPS = ['city_river', 'harbor_bridge', 'palace_snow'];
+const VALID_BACKDROPS = ['city_river', 'harbor_bridge', 'palace_snow', 'lake_lantern', 'snow_mountain'];
 
 function defaultStore() {
   return {
@@ -1063,7 +1063,7 @@ export function createAppServer(options = {}) {
           id,
           creatorUserId: auth.userId,
           serialNo,
-          cardStyle: ['polaroid', 'boarding', 'ticket'].includes(body.cardStyle) ? body.cardStyle : 'polaroid',
+          cardStyle: ['polaroid', 'boarding', 'ticket', 'lacquer', 'film', 'letter'].includes(body.cardStyle) ? body.cardStyle : 'polaroid',
           status: 'waiting',
           leftAuthor,
           leftMessage,

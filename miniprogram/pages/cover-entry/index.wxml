@@ -1,7 +1,7 @@
 <view class="paper-page entry-page {{themeClass}}">
   <view class="entry-head">
     <view class="serif t-h1">岁时典藏红包封面</view>
-    <view class="t-sub c-soft mt-xs">32 款高定 957×1278 底图 + 透明破框挂件 · 七夕浪漫、玉雕招财、国潮新年与萌宠拜年</view>
+    <view class="t-sub c-soft mt-xs">41 款高定 957×1278 底图 + 透明破框挂件 · 浪漫庆生、玉雕招财、非遗国潮与萌宠拜年</view>
   </view>
 
   <!-- 可选：企业自有官方微信红包封面免费领取福利位（未配置自动隐藏） -->
@@ -15,7 +15,7 @@
     </view>
   </view>
 
-  <!-- 32 款高清典藏封面画廊 -->
+  <!-- 41 款高清典藏封面画廊 -->
   <view class="paper-card block-card">
     <view class="row-between">
       <view>

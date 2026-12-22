@@ -8,6 +8,16 @@
     <view class="serif t-h2">{{titleZh}}</view>
     <view wx:if="{{storyboard}}" class="t-sub c-soft">{{storyboard}}</view>
 
+    <view class="theme-row">
+      <view
+        wx:for="{{filmThemes}}"
+        wx:key="key"
+        class="theme-chip {{filmThemeKey === item.key ? 'theme-chip-on' : ''}}"
+        data-v="{{item.key}}"
+        bindtap="onFilmTheme"
+      >{{item.label}}</view>
+    </view>
+
     <view class="seg">
       <view class="seg-item {{rhythm === 'cinematic' ? 'seg-active' : ''}}" data-v="cinematic" bindtap="onRhythm">胶片慢镜</view>
       <view class="seg-item {{rhythm === 'beat' ? 'seg-active' : ''}}" data-v="beat" bindtap="onRhythm">轻快卡点</view>

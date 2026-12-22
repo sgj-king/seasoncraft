@@ -1,4 +1,4 @@
-// 3D 极光星尘粒子引擎 v9.0（全 10 幕实时物理动态：烟花升空绽放、蜡烛燃焰升星、蝶翼扇动、双鲤游动、宫灯摇曳、玫瑰莲花吐息）
+// 3D 极光星尘粒子引擎 v10.0（16 大实时物理动态场景 + 双色珠宝粒子/四角星芒微闪 + 烟花升空绽放 + 蜡烛燃焰 + 凤舞/蓝鲸/樱吹雪/天灯/皇冠/银河）
 
 const THEME_COLOR_MAP = {
   ice: '#7CC8FF',
@@ -10,7 +10,9 @@ const THEME_COLOR_MAP = {
   amber: '#FF9A4D',
   silver: '#D8E6FF',
   aurora: '#A6D4FF',
-  pink: '#FF9CD0'
+  pink: '#FF9CD0',
+  sakura: '#FFB3D9',
+  ocean: '#56D6FF'
 };
 
 const SCENE_ATMOSPHERE = {
@@ -143,6 +145,84 @@ const SCENE_ATMOSPHERE = {
     auroraC: [76, 168, 232],
     bodyFill: [198, 126, 46],
     bodyRim: [255, 232, 168]
+  },
+  phoenix: {
+    name: '凤舞九天',
+    defaultHex: '#FFB84D',
+    skyTop: '#070203',
+    skyMid: '#180608',
+    horizon: '#34100E',
+    lake: '#100405',
+    auroraA: [248, 92, 42],
+    auroraB: [255, 196, 78],
+    auroraC: [212, 58, 96],
+    bodyFill: [214, 72, 26],
+    bodyRim: [255, 234, 156]
+  },
+  crown: {
+    name: '星钻皇冠',
+    defaultHex: '#F5D27A',
+    skyTop: '#04030A',
+    skyMid: '#0E0B1E',
+    horizon: '#211938',
+    lake: '#080614',
+    auroraA: [245, 204, 114],
+    auroraB: [132, 112, 238],
+    auroraC: [98, 186, 255],
+    bodyFill: [196, 148, 56],
+    bodyRim: [255, 244, 198]
+  },
+  sakura: {
+    name: '樱吹雪树',
+    defaultHex: '#FFB3D9',
+    skyTop: '#06030D',
+    skyMid: '#140A22',
+    horizon: '#2B1638',
+    lake: '#0B0615',
+    auroraA: [255, 142, 198],
+    auroraB: [148, 118, 242],
+    auroraC: [255, 208, 228],
+    bodyFill: [214, 112, 162],
+    bodyRim: [255, 228, 242]
+  },
+  whale: {
+    name: '星海蓝鲸',
+    defaultHex: '#56D6FF',
+    skyTop: '#01050D',
+    skyMid: '#031126',
+    horizon: '#092844',
+    lake: '#020B18',
+    auroraA: [58, 208, 255],
+    auroraB: [62, 232, 198],
+    auroraC: [122, 118, 248],
+    bodyFill: [34, 134, 198],
+    bodyRim: [198, 244, 255]
+  },
+  galaxy: {
+    name: '银河星系',
+    defaultHex: '#9EC5FF',
+    skyTop: '#010209',
+    skyMid: '#07091C',
+    horizon: '#141538',
+    lake: '#040512',
+    auroraA: [126, 152, 255],
+    auroraB: [212, 108, 246],
+    auroraC: [255, 214, 132],
+    bodyFill: [98, 118, 224],
+    bodyRim: [232, 240, 255]
+  },
+  lanterns: {
+    name: '天灯祈愿',
+    defaultHex: '#FFAE5C',
+    skyTop: '#030510',
+    skyMid: '#0A1024',
+    horizon: '#241B2A',
+    lake: '#060916',
+    auroraA: [255, 166, 78],
+    auroraB: [228, 86, 62],
+    auroraC: [108, 152, 236],
+    bodyFill: [224, 118, 42],
+    bodyRim: [255, 234, 168]
   }
 };
 
@@ -227,6 +307,7 @@ class MiniParticleEngine {
     this.liveBursts = [];
     this.liveEmbers = [];
     this.candleAnchors = [];
+    this.skyLanterns = [];
     this.apexPoint = { x: 0, y: -1, z: 0 };
 
     this.sprites = {};
@@ -340,6 +421,42 @@ class MiniParticleEngine {
       drawSpike(Math.PI / 4, 44, 1.1, 0.78);
       drawSpike(-Math.PI / 4, 44, 1.1, 0.78);
       this.sprites.star = cStar;
+    }
+
+    // 6. 24K 香槟金双色点缀星粒（与主色交织呈现珠宝级双色调光彩，彻底告别单色塑料感！）
+    const cGoldPin = makeOffscreen(24, 24);
+    if (cGoldPin) {
+      const ctx = cGoldPin.getContext('2d');
+      const grad = ctx.createRadialGradient(12, 12, 0, 12, 12, 12);
+      grad.addColorStop(0, 'rgba(255,254,244,1)');
+      grad.addColorStop(0.24, 'rgba(255,232,164,0.92)');
+      grad.addColorStop(0.52, 'rgba(245,186,82,0.44)');
+      grad.addColorStop(1, 'rgba(245,168,58,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 24, 24);
+      this.sprites.goldPin = cGoldPin;
+    }
+
+    // 7. 32x32 锐利四角星钻闪芒（点缀在造型最高光边缘，赋予珠宝/极光璀璨晶钻质感！）
+    const cDiamond = makeOffscreen(32, 32);
+    if (cDiamond) {
+      const ctx = cDiamond.getContext('2d');
+      const cx = 16, cy = 16;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 10);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.4, `rgba(${lr},${lg},${lb},0.55)`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 32, 32);
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.beginPath();
+      ctx.moveTo(cx, 1); ctx.quadraticCurveTo(cx + 1.4, cy - 1.4, 31, cy);
+      ctx.quadraticCurveTo(cx + 1.4, cy + 1.4, cx, 31);
+      ctx.quadraticCurveTo(cx - 1.4, cy + 1.4, 1, cy);
+      ctx.quadraticCurveTo(cx - 1.4, cy - 1.4, cx, 1);
+      ctx.closePath();
+      ctx.fill();
+      this.sprites.diamond = cDiamond;
     }
   }
 
@@ -655,6 +772,7 @@ class MiniParticleEngine {
     this.liveBursts = [];
     this.liveEmbers = [];
     this.candleAnchors = [];
+    this.skyLanterns = [];
     this.ribbonAlpha = 1.0;
 
     const sc = Math.min(this.w, this.h) * 0.34 * this.scaleBoost;
@@ -665,6 +783,7 @@ class MiniParticleEngine {
       const sr = sc * (1.4 + Math.random() * 2.1);
       const sa = Math.random() * Math.PI * 2;
       const sp = Math.acos(2 * Math.random() - 1);
+      const roll = Math.random();
       const pt = {
         tx, ty, tz,
         sx: sr * Math.sin(sp) * Math.cos(sa),
@@ -673,6 +792,8 @@ class MiniParticleEngine {
         r,
         bright,
         core: isWhiteCore,
+        goldAccent: isWhiteCore && roll < 0.24,
+        glint: isWhiteCore && roll > 0.90,
         wingSide,
         phase: Math.random() * Math.PI * 2
       };
@@ -1440,6 +1561,301 @@ class MiniParticleEngine {
       }
       this.ribbonCurves.push(curve);
 
+    } else if (eff === 'phoenix') {
+      // 凤舞九天：3D 展翅翱翔烈焰朱雀 + 实时双翼扇动 + 三条波浪流火长尾羽 + 浴火金星屑
+      this.apexPoint = { x: 0, y: -sc * 0.72, z: sc * 0.04 };
+      this.ribbonAlpha = 0.84;
+      for (let i = 0; i < 16; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        this.bloomCores.push({ tx: side * sc * (0.22 + (i % 4) * 0.18), ty: -sc * 0.24 + (i % 3) * sc * 0.14, tz: 0, size: sc * 0.26, alpha: 0.15, phase: i * 0.6 });
+      }
+      // 宽广飞翔双翼（左右镜像，带 wingSide 实时扇动）
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 640; i++) {
+          const u = Math.random(); // 0=翼根, 1=翼尖
+          const v = Math.random(); // 0=前缘, 1=锯齿飞羽后缘
+          const spanX = sc * (0.08 + u * 1.24);
+          const archY = -sc * 0.18 - Math.sin(u * Math.PI * 0.88) * sc * 0.56 + v * sc * (0.34 - u * 0.14);
+          const featherNotch = Math.sin(u * 22) * sc * 0.06 * v;
+          const isRim = v < 0.18 || v > 0.84 || u > 0.86;
+          pushPoint(side * spanX, archY + featherNotch, (v - 0.5) * sc * 0.12, isRim ? 1.7 : 1.15, isRim ? 1.0 : 0.76, isRim, side);
+        }
+      }
+      // 优雅凤首、修长脖颈、凤冠翎羽与身躯
+      for (let i = 0; i < 280; i++) {
+        const u = i / 279;
+        const neckX = Math.sin(u * Math.PI * 1.1) * sc * 0.05;
+        const neckY = -sc * 0.68 + u * sc * 0.82;
+        const rB = Math.sin(Math.pow(u, 0.75) * Math.PI) * sc * 0.11 + sc * 0.02;
+        const a = Math.random() * Math.PI * 2;
+        pushPoint(neckX + Math.cos(a) * rB, neckY, Math.sin(a) * rB, 1.5, 0.96, u < 0.24);
+      }
+      // 3 条随风正弦波浪飘荡的霓裳流火长尾羽（带 tailPlume + tailU 实时波浪游动）
+      for (let ti = 0; ti < 3; ti++) {
+        const spread = (ti - 1) * sc * 0.26;
+        for (let i = 0; i < 190; i++) {
+          const u = i / 189;
+          const tx = spread * u + Math.sin(u * 4.8 + ti * 1.4) * sc * 0.18 * u;
+          const ty = sc * 0.10 + u * sc * 1.04;
+          const tz = -sc * 0.08 * u + Math.cos(u * 3.5 + ti) * sc * 0.10;
+          const isEye = u > 0.88;
+          pushPoint(tx, ty, tz, isEye ? 2.1 : (1.1 + (1 - u) * 0.6), isEye ? 1.0 : 0.82, isEye || i % 3 === 0, 0, { tailPlume: ti + 1, tailU: u, tailSpread: spread });
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.35;
+        this.photoSlots.push({ tx: Math.cos(a) * sc * 1.14, ty: Math.sin(a * 2) * sc * 0.32 - sc * 0.06, tz: Math.sin(a) * sc * 0.68, size: 19, photoIdx: i, phase: i * 0.9 });
+      }
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2 * 1.5;
+        curve.push({ x: Math.cos(a) * sc * 1.20, y: -sc * 0.56 + u * sc * 1.48, z: Math.sin(a) * sc * 0.85, u });
+      }
+      this.ribbonCurves.push(curve);
+
+    } else if (eff === 'crown') {
+      // 星钻皇冠：8 尖巴洛克立体帝王金冠 + 8 颗闪烁切面主钻 + 碎钻星环
+      this.apexPoint = { x: 0, y: -sc * 0.86, z: 0 };
+      this.ribbonAlpha = 0.86;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        this.bloomCores.push({ tx: Math.cos(a) * sc * 0.54, ty: sc * 0.02, tz: Math.sin(a) * sc * 0.54, size: sc * 0.24, alpha: 0.15, phase: i * 0.7 });
+      }
+      // 底座宝石金环 + 8 尖拱形雕花金梁 + 顶部十字钻球
+      for (let i = 0; i < 720; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const h = (Math.random() - 0.5) * sc * 0.24;
+        const r = sc * (0.76 + (Math.random() - 0.5) * 0.04);
+        const isRim = Math.abs(h) > sc * 0.095;
+        pushPoint(Math.cos(a) * r, sc * 0.36 + h, Math.sin(a) * r, isRim ? 1.65 : 1.15, isRim ? 1.0 : 0.78, isRim);
+      }
+      for (let sp = 0; sp < 8; sp++) {
+        const baseA = (sp / 8) * Math.PI * 2;
+        // 每座拱尖的左右弧柱 + 皇冠穹顶肋条
+        for (let i = 0; i < 135; i++) {
+          const u = Math.random();
+          const side = i % 2 === 0 ? -1 : 1;
+          const a = baseA + side * (1 - u) * 0.36;
+          const rad = sc * (0.76 + Math.sin(u * Math.PI) * 0.18 - Math.pow(u, 1.8) * 0.10);
+          const y = sc * 0.26 - u * sc * 0.78;
+          pushPoint(Math.cos(a) * rad, y, Math.sin(a) * rad, u > 0.84 ? 2.1 : 1.35, u > 0.84 ? 1.0 : 0.86, u > 0.72);
+        }
+        // 汇向顶部钻球的 8 条皇家拱肋
+        for (let i = 0; i < 42; i++) {
+          const u = i / 41;
+          const rad = sc * 0.84 * Math.cos(u * Math.PI * 0.5);
+          const y = -sc * 0.50 - Math.sin(u * Math.PI * 0.5) * sc * 0.32;
+          pushPoint(Math.cos(baseA) * rad, y, Math.sin(baseA) * rad, 1.45, 0.94, i % 2 === 0);
+        }
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        this.photoSlots.push({ tx: Math.cos(a) * sc * 1.10, ty: sc * 0.06 + (i % 2 === 0 ? -sc * 0.22 : sc * 0.22), tz: Math.sin(a) * sc * 1.10, size: 19, photoIdx: i, phase: i * 0.8 });
+      }
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2 * 2;
+        curve.push({ x: Math.cos(a) * sc * 1.14, y: sc * 0.52 - u * sc * 1.24, z: Math.sin(a) * sc * 1.14, u });
+      }
+      this.ribbonCurves.push(curve);
+
+    } else if (eff === 'sakura') {
+      // 樱吹雪树：古雅弯曲 3D 樱树干枝 + 5 团云霞樱花冠（微风摇曳）+ 90 片持续飞舞飘落的 3D 樱瓣！
+      this.apexPoint = { x: sc * 0.08, y: -sc * 0.92, z: 0 };
+      this.ribbonAlpha = 0.74;
+      const clouds = [
+        { cx: 0, cy: -sc * 0.58, cz: 0, rx: sc * 0.68, ry: sc * 0.34, rz: sc * 0.58 },
+        { cx: -sc * 0.56, cy: -sc * 0.28, cz: sc * 0.14, rx: sc * 0.52, ry: sc * 0.30, rz: sc * 0.44 },
+        { cx: sc * 0.58, cy: -sc * 0.34, cz: -sc * 0.12, rx: sc * 0.54, ry: sc * 0.30, rz: sc * 0.46 },
+        { cx: -sc * 0.22, cy: -sc * 0.16, cz: -sc * 0.38, rx: sc * 0.46, ry: sc * 0.26, rz: sc * 0.42 },
+        { cx: sc * 0.26, cy: -sc * 0.14, cz: sc * 0.36, rx: sc * 0.44, ry: sc * 0.25, rz: sc * 0.40 }
+      ];
+      clouds.forEach((cl, ci) => {
+        for (let k = 0; k < 4; k++) {
+          this.bloomCores.push({ tx: cl.cx + (Math.random() - 0.5) * cl.rx * 0.6, ty: cl.cy, tz: cl.cz, size: sc * 0.30, alpha: 0.15, phase: ci + k });
+        }
+        for (let i = 0; i < 360; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          const rr = 0.42 + Math.pow(Math.random(), 0.48) * 0.58;
+          const isRim = rr > 0.84;
+          pushPoint(
+            cl.cx + Math.sin(ph) * Math.cos(a) * cl.rx * rr,
+            cl.cy + Math.cos(ph) * cl.ry * rr,
+            cl.cz + Math.sin(ph) * Math.sin(a) * cl.rz * rr,
+            isRim ? 1.7 : 1.15,
+            isRim ? 1.0 : 0.74,
+            isRim,
+            0,
+            { sakuraCanopy: 1 }
+          );
+        }
+      });
+      // 苍劲 S 形古樱树干与分枝
+      for (let i = 0; i < 320; i++) {
+        const u = Math.random();
+        const tx = Math.sin(u * Math.PI * 1.15) * sc * 0.16 + (Math.random() - 0.5) * sc * (0.14 - u * 0.08);
+        const ty = sc * 1.04 - u * sc * 1.46;
+        const tz = (Math.random() - 0.5) * sc * (0.12 - u * 0.06);
+        pushPoint(tx, ty, tz, 1.25, 0.72, false);
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        this.photoSlots.push({ tx: Math.cos(a) * sc * 1.02, ty: -sc * 0.42 + (i % 3) * sc * 0.34, tz: Math.sin(a) * sc * 0.96, size: 19, photoIdx: i, phase: i * 0.85 });
+      }
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2 * 2.4;
+        const rad = sc * (0.72 + Math.sin(u * Math.PI) * 0.42);
+        curve.push({ x: Math.cos(a) * rad, y: -sc * 0.72 + u * sc * 1.72, z: Math.sin(a) * rad, u });
+      }
+      this.ribbonCurves.push(curve);
+
+    } else if (eff === 'whale') {
+      // 星海蓝鲸：3D 透明水晶座头鲸（实时鱼身行波游弋 + 胸鳍划水 + 鲸背星尘喷雾 + 升腾星泡）
+      this.apexPoint = { x: -sc * 0.32, y: -sc * 0.52, z: 0 };
+      this.ribbonAlpha = 0.80;
+      for (let i = 0; i < 16; i++) {
+        const u = i / 15;
+        this.bloomCores.push({ tx: (-0.65 + u * 1.30) * sc, ty: Math.sin(u * Math.PI) * -sc * 0.18, tz: 0, size: sc * 0.24, alpha: 0.14, phase: i });
+      }
+      // 1,680 颗流线鲸身粒子（u=0 鲸首 → u=1 宽大水平尾鳍，绑定 whaleU 实时游弋波动！）
+      for (let i = 0; i < 1680; i++) {
+        const u = Math.random();
+        const x = (-0.98 + u * 1.96) * sc;
+        const isFluke = u > 0.82;
+        let rx, ry, rz;
+        if (isFluke) {
+          const fu = (u - 0.82) / 0.18;
+          const span = (0.06 + Math.pow(fu, 0.72) * 0.58) * sc;
+          const s = (Math.random() * 2 - 1);
+          rz = s * span;
+          ry = (Math.random() - 0.5) * sc * 0.05;
+          rx = x - Math.abs(s) * sc * 0.14 * fu;
+        } else {
+          const bodyR = Math.sin(Math.pow(u / 0.82, 0.62) * Math.PI) * sc * 0.34;
+          const a = Math.random() * Math.PI * 2;
+          const shell = Math.random() < 0.68 ? (0.88 + Math.random() * 0.12) : Math.random();
+          rx = x;
+          ry = Math.sin(a) * bodyR * 0.88 * shell - Math.sin(u * Math.PI) * sc * 0.12;
+          rz = Math.cos(a) * bodyR * 0.76 * shell;
+        }
+        const isRim = isFluke || Math.abs(ry) > sc * 0.22 || u < 0.12;
+        pushPoint(rx, ry, rz, isRim ? 1.65 : 1.12, isRim ? 1.0 : 0.74, isRim, 0, { whaleU: u, whaleBaseY: ry, whaleBaseZ: rz });
+      }
+      // 两侧修长优雅座头鲸胸鳍（带 whaleFin 实时划水摆动）
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 210; i++) {
+          const u = Math.random();
+          const v = (Math.random() * 2 - 1);
+          const env = Math.sin(u * Math.PI);
+          const fx = -sc * 0.34 + u * sc * 0.38 + v * sc * 0.12 * env;
+          const fy = sc * 0.12 + u * sc * 0.26;
+          const fz = side * (sc * 0.24 + u * sc * 0.58);
+          pushPoint(fx, fy, fz, Math.abs(v) > 0.72 ? 1.6 : 1.1, 0.92, Math.abs(v) > 0.72, 0, { whaleFin: side, finU: u, whaleBaseY: fy, whaleBaseZ: fz });
+        }
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        this.photoSlots.push({ tx: Math.cos(a) * sc * 1.16, ty: Math.sin(a) * sc * 0.36 - sc * 0.04, tz: Math.sin(a) * sc * 0.86, size: 19, photoIdx: i, phase: i * 0.85 });
+      }
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2 * 2;
+        curve.push({ x: Math.cos(a) * sc * 1.24, y: Math.sin(a * 1.5) * sc * 0.34, z: Math.sin(a) * sc * 0.92, u });
+      }
+      this.ribbonCurves.push(curve);
+
+    } else if (eff === 'galaxy') {
+      // 银河星系：宏大 4 旋臂 3D 倾斜螺旋星云 + 脉动银核类星体 + 3 颗绕行发光行星 + 划过流星
+      this.apexPoint = { x: 0, y: -sc * 0.04, z: 0 };
+      this.ribbonAlpha = 0.78;
+      for (let i = 0; i < 18; i++) {
+        const r = sc * 0.26 * Math.random();
+        const a = Math.random() * Math.PI * 2;
+        this.bloomCores.push({ tx: Math.cos(a) * r, ty: (Math.random() - 0.5) * sc * 0.14, tz: Math.sin(a) * r, size: sc * 0.30, alpha: 0.18, phase: i });
+      }
+      const arms = 4;
+      for (let i = 0; i < 2250; i++) {
+        const arm = i % arms;
+        const u = Math.pow(Math.random(), 0.72); // 0=银核, 1=外旋臂
+        const rad = sc * (0.06 + u * 1.24);
+        const armAng = (arm / arms) * Math.PI * 2 + u * 4.4;
+        const scatter = (Math.random() - 0.5) * (0.28 + u * 0.52);
+        const a = armAng + scatter;
+        const x = Math.cos(a) * rad;
+        const z = Math.sin(a) * rad;
+        const thickness = (1 - u * 0.75) * sc * 0.18;
+        const yRaw = (Math.random() - 0.5) * thickness;
+        // 3D 倾斜视角呈宏大银河盘
+        const y = yRaw + x * 0.30 - sc * 0.04;
+        const isCore = u < 0.24 || Math.abs(scatter) < 0.07;
+        pushPoint(x, y, z, isCore ? (1.6 + Math.random() * 1.0) : (0.95 + Math.random() * 0.95), isCore ? 1.0 : (0.55 + (1 - u) * 0.4), isCore, 0, { galR: rad, galAng: a, galYRaw: yRaw, galSpin: 0.65 / (0.35 + u) });
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const r = sc * 1.16;
+        const x = Math.cos(a) * r;
+        this.photoSlots.push({ tx: x, ty: x * 0.30 - sc * 0.04, tz: Math.sin(a) * r, size: 19, photoIdx: i, phase: i * 0.85 });
+      }
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2;
+        const r = sc * 1.22;
+        const x = Math.cos(a) * r;
+        curve.push({ x, y: x * 0.30 - sc * 0.04, z: Math.sin(a) * r, u });
+      }
+      this.ribbonCurves.push(curve);
+
+    } else if (eff === 'lanterns') {
+      // 天灯祈愿：14 盏 3D 立体暖焰孔明灯持续缓缓升空摇曳 + 2,000 颗随灯浮升祈愿星尘 + 满天流萤！
+      this.apexPoint = { x: 0, y: -sc * 0.62, z: 0 };
+      this.ribbonAlpha = 0.58;
+      this.skyLanterns = [];
+      for (let li = 0; li < 14; li++) {
+        const isHero = li === 0;
+        const a = (li / 14) * Math.PI * 2 * 1.7;
+        const rr = isHero ? 0 : sc * (0.32 + (li % 4) * 0.24);
+        const lObj = {
+          bx: isHero ? 0 : Math.cos(a) * rr,
+          bz: isHero ? sc * 0.08 : Math.sin(a) * rr,
+          age: isHero ? 0.48 : (li / 14),
+          speed: isHero ? 0.045 : (0.055 + (li % 5) * 0.014),
+          size: isHero ? sc * 0.36 : sc * (0.14 + (li % 3) * 0.06),
+          phase: li * 1.37
+        };
+        this.skyLanterns.push(lObj);
+
+        const ptsCount = isHero ? 420 : 120;
+        for (let i = 0; i < ptsCount; i++) {
+          const v = Math.random(); // 0=顶, 1=灯口
+          const ang = Math.random() * Math.PI * 2;
+          const profile = 0.55 + Math.sin(v * Math.PI * 0.82) * 0.45 - (v > 0.72 ? (v - 0.72) * 0.65 : 0);
+          const rrP = lObj.size * profile;
+          const lx = Math.cos(ang) * rrP;
+          const ly = (v - 0.5) * lObj.size * 2.15;
+          const lz = Math.sin(ang) * rrP;
+          const isRim = v > 0.88 || v < 0.14;
+          pushPoint(lObj.bx + lx, ly, lObj.bz + lz, isRim ? 1.65 : 1.15, isRim ? 1.0 : 0.78, isRim || isHero, 0, { skyLanternIdx: li, slOffX: lx, slOffY: ly, slOffZ: lz });
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        this.photoSlots.push({ tx: Math.cos(a) * sc * 1.06, ty: -sc * 0.18 + (i % 2 === 0 ? -sc * 0.26 : sc * 0.22), tz: Math.sin(a) * sc * 1.06, size: 19, photoIdx: i, phase: i * 0.9 });
+      }
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = i / 180;
+        const a = u * Math.PI * 2 * 2;
+        curve.push({ x: Math.cos(a) * sc * 1.08, y: sc * 0.86 - u * sc * 1.82, z: Math.sin(a) * sc * 1.08, u });
+      }
+      this.ribbonCurves.push(curve);
+
     } else {
       // 万象焰火：4 组交错循环的真实 3D 物理礼花（湖面发射升空 → 彗尾加速划破夜空 → 顶点爆闪 → 3D 球形盛放 → 重力垂柳下落 → 星闪熄灭再发射！）
       this.apexPoint = { x: 0, y: -sc * 0.24, z: 0 };
@@ -1526,8 +1942,8 @@ class MiniParticleEngine {
       this.ribbonCurves.push(curve);
     }
 
-    // 场景专属实时动态漂浮微粒池（零 GC 循环复用：烛火星屑、玫瑰花瓣花粉、蝶翼星粉、锦鲤金泡、莲灯祈福星火等）
-    const emberCount = eff === 'cake' ? 90 : (eff === 'lotus' || eff === 'rose' || eff === 'butterfly' ? 72 : 56);
+    // 场景专属实时动态漂浮微粒池（零 GC 循环复用：烛火星屑、樱花飞瓣、玫瑰金粉、蝶翼星粉、锦鲤金泡、莲灯星火、天灯流萤等）
+    const emberCount = (eff === 'cake' || eff === 'sakura') ? 92 : (eff === 'lotus' || eff === 'rose' || eff === 'butterfly' || eff === 'phoenix' || eff === 'whale' || eff === 'lanterns' ? 76 : 58);
     for (let i = 0; i < emberCount; i++) {
       const a = Math.random() * Math.PI * 2;
       const rr = sc * (0.15 + Math.random() * 0.85);
@@ -2543,6 +2959,312 @@ class MiniParticleEngine {
         ctx.fill();
       }
 
+    } else if (this.effect === 'phoenix') {
+      // 凤舞九天：实时展翅翱翔烈焰朱雀 + 三条波浪流火长尾羽 + 皇冠凤首
+      const flap = Math.sin(tSec * 2.4) * 0.40;
+      const bobY = -Math.sin(tSec * 2.4 - 0.6) * sc * 0.08;
+      const cF = Math.cos(flap), sF = Math.sin(flap);
+      const projW = (x, y, z, side) => {
+        const ax = Math.abs(x);
+        return project(side * ax * cF, y + bobY, z + ax * sF);
+      };
+
+      // 宽广烈焰羽翼（左右镜像，锯齿飞羽尾沿）
+      for (const side of [-1, 1]) {
+        const topPts = [], botPts = [];
+        for (let i = 0; i <= 18; i++) {
+          const u = i / 18;
+          const x = sc * (0.08 + u * 1.24);
+          const yT = -sc * 0.18 - Math.sin(u * Math.PI * 0.88) * sc * 0.56;
+          const yB = yT + sc * (0.34 - u * 0.14) + Math.sin(u * 20) * sc * 0.055;
+          const pT = projW(side * x, yT, sc * 0.04, side);
+          const pB = projW(side * x, yB, -sc * 0.04, side);
+          if (pT && pB) { topPts.push(pT); botPts.push(pB); }
+        }
+        if (topPts.length > 4) {
+          const wg = ctx.createLinearGradient(topPts[0].px, topPts[0].py, topPts[topPts.length - 1].px, topPts[topPts.length - 1].py);
+          wg.addColorStop(0, `rgba(232, 62, 24, ${(0.64 * vis).toFixed(2)})`);
+          wg.addColorStop(0.55, `rgba(255, 168, 48, ${(0.56 * vis).toFixed(2)})`);
+          wg.addColorStop(1, `rgba(255, 238, 152, ${(0.44 * vis).toFixed(2)})`);
+          ctx.fillStyle = wg;
+          ctx.strokeStyle = `rgba(255, 234, 156, ${(0.90 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(topPts[0].px, topPts[0].py);
+          for (const p of topPts) ctx.lineTo(p.px, p.py);
+          for (let j = botPts.length - 1; j >= 0; j--) ctx.lineTo(botPts[j].px, botPts[j].py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // 三条实时正弦波浪摆动的流火长尾羽
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let ti = 0; ti < 3; ti++) {
+        const spread = (ti - 1) * sc * 0.26;
+        let prev = null;
+        for (let s = 0; s <= 22; s++) {
+          const u = s / 22;
+          const tx = spread * u + Math.sin(u * 5.2 - tSec * 3.8 + ti * 1.4) * sc * 0.20 * u;
+          const ty = sc * 0.10 + u * sc * 1.04 + bobY;
+          const tz = -sc * 0.08 * u + Math.cos(u * 3.8 - tSec * 3.2 + ti) * sc * 0.10;
+          const pr = project(tx, ty, tz);
+          if (pr && prev) {
+            ctx.strokeStyle = `rgba(255, ${Math.round(145 + (1 - u) * 85)}, ${Math.round(52 + (1 - u) * 90)}, ${((0.88 - u * 0.35) * vis).toFixed(2)})`;
+            ctx.lineWidth = Math.max(1.2, (3.8 - u * 2.2) * pr.depth);
+            ctx.beginPath(); ctx.moveTo(prev.px, prev.py); ctx.lineTo(pr.px, pr.py); ctx.stroke();
+          }
+          if (s === 22 && pr) {
+            ctx.fillStyle = `rgba(255, 246, 186, ${(0.96 * vis).toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(pr.px, pr.py, 5.2 * pr.depth, 0, Math.PI * 2); ctx.fill();
+          }
+          prev = pr;
+        }
+      }
+      ctx.restore();
+
+      // 凤首与修长火凤之躯
+      const pHead = project(0, -sc * 0.66 + bobY, sc * 0.06);
+      const pChest = project(0, -sc * 0.10 + bobY, sc * 0.04);
+      const pTailR = project(0, sc * 0.20 + bobY, 0);
+      if (pHead && pChest && pTailR) {
+        ctx.strokeStyle = `rgba(255, 232, 148, ${(0.94 * vis).toFixed(2)})`;
+        ctx.lineWidth = Math.max(4, 7.5 * pChest.depth);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pHead.px, pHead.py); ctx.quadraticCurveTo(pChest.px, pChest.py, pTailR.px, pTailR.py); ctx.stroke();
+      }
+
+    } else if (this.effect === 'crown') {
+      // 星钻皇冠：实体 24K 鎏金冠带 + 8 拱顶金肋 + 8 颗闪烁彩宝钻石
+      const bandTop = [], bandBot = [];
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        const pT = project(Math.cos(a) * sc * 0.76, sc * 0.24, Math.sin(a) * sc * 0.76);
+        const pB = project(Math.cos(a) * sc * 0.76, sc * 0.48, Math.sin(a) * sc * 0.76);
+        if (pT && pB) { bandTop.push(pT); bandBot.push(pB); }
+      }
+      const fTop = bandTop.filter((p) => p.z2 <= 18).sort((a, b) => a.px - b.px);
+      const fBot = bandBot.filter((p) => p.z2 <= 18).sort((a, b) => a.px - b.px);
+      if (fTop.length > 2 && fBot.length > 2) {
+        const bg = ctx.createLinearGradient(fTop[0].px, 0, fTop[fTop.length - 1].px, 0);
+        bg.addColorStop(0, `rgba(148, 98, 28, ${(0.68 * vis).toFixed(2)})`);
+        bg.addColorStop(0.5, `rgba(248, 206, 108, ${(0.74 * vis).toFixed(2)})`);
+        bg.addColorStop(1, `rgba(148, 98, 28, ${(0.68 * vis).toFixed(2)})`);
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = `rgba(255, 242, 194, ${(0.92 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(fTop[0].px, fTop[0].py);
+        for (const p of fTop) ctx.lineTo(p.px, p.py);
+        for (let j = fBot.length - 1; j >= 0; j--) ctx.lineTo(fBot[j].px, fBot[j].py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 8 拱金尖 + 皇家穹肋 + 闪烁彩钻宝石
+      const gemCols = ['#FF5B8C', '#62D8FF', '#FFF3B0', '#C48CFF'];
+      for (let sp = 0; sp < 8; sp++) {
+        const a = (sp / 8) * Math.PI * 2;
+        const pL = project(Math.cos(a - 0.34) * sc * 0.76, sc * 0.24, Math.sin(a - 0.34) * sc * 0.76);
+        const pPeak = project(Math.cos(a) * sc * 0.84, -sc * 0.52, Math.sin(a) * sc * 0.84);
+        const pR = project(Math.cos(a + 0.34) * sc * 0.76, sc * 0.24, Math.sin(a + 0.34) * sc * 0.76);
+        const pApex = project(0, -sc * 0.84, 0);
+        if (pL && pPeak && pR) {
+          ctx.strokeStyle = `rgba(255, 224, 138, ${(0.84 * vis).toFixed(2)})`;
+          ctx.fillStyle = `rgba(214, 158, 56, ${(0.30 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(pL.px, pL.py); ctx.lineTo(pPeak.px, pPeak.py); ctx.lineTo(pR.px, pR.py); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          if (pApex) {
+            ctx.beginPath(); ctx.moveTo(pPeak.px, pPeak.py); ctx.quadraticCurveTo((pPeak.px + pApex.px) * 0.5, pApex.py - 8, pApex.px, pApex.py); ctx.stroke();
+          }
+          // 闪烁切面主钻
+          const twinkle = 0.72 + 0.28 * Math.sin(tSec * 4.5 + sp * 1.3);
+          ctx.fillStyle = gemCols[sp % gemCols.length];
+          ctx.globalAlpha = twinkle * vis;
+          ctx.beginPath(); ctx.arc(pPeak.px, pPeak.py, 5.2 * pPeak.depth, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(pPeak.px - 1, pPeak.py - 1, 2.2 * pPeak.depth, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+    } else if (this.effect === 'sakura') {
+      // 樱吹雪树：苍劲樱花古干枝 + 5 团柔粉樱花云冠（随春风轻摇）
+      const sway = Math.sin(tSec * 1.45) * sc * 0.055;
+      ctx.strokeStyle = `rgba(116, 72, 64, ${(0.84 * vis).toFixed(2)})`;
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        const p = project(Math.sin(u * Math.PI * 1.15) * sc * 0.16 + sway * u, sc * 1.04 - u * sc * 1.46, 0);
+        if (!p) continue;
+        if (i === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+
+      const clouds = [
+        { cx: 0, cy: -sc * 0.58, cz: 0, rx: sc * 0.68, ry: sc * 0.34 },
+        { cx: -sc * 0.56, cy: -sc * 0.28, cz: sc * 0.14, rx: sc * 0.52, ry: sc * 0.30 },
+        { cx: sc * 0.58, cy: -sc * 0.34, cz: -sc * 0.12, rx: sc * 0.54, ry: sc * 0.30 },
+        { cx: -sc * 0.22, cy: -sc * 0.16, cz: -sc * 0.38, rx: sc * 0.46, ry: sc * 0.26 },
+        { cx: sc * 0.26, cy: -sc * 0.14, cz: sc * 0.36, rx: sc * 0.44, ry: sc * 0.25 }
+      ];
+      for (const cl of clouds) {
+        const pc = project(cl.cx + sway, cl.cy, cl.cz);
+        if (!pc) continue;
+        const erx = cl.rx * pc.depth, ery = cl.ry * pc.depth;
+        const cg = ctx.createRadialGradient(pc.px, pc.py - ery * 0.2, 4, pc.px, pc.py, Math.max(10, erx));
+        cg.addColorStop(0, `rgba(255, 224, 240, ${(0.52 * vis).toFixed(2)})`);
+        cg.addColorStop(0.58, `rgba(232, 128, 180, ${(0.40 * vis).toFixed(2)})`);
+        cg.addColorStop(1, 'rgba(168, 66, 124, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.ellipse(pc.px, pc.py, erx, ery, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+    } else if (this.effect === 'whale') {
+      // 星海蓝鲸：实时行波游动 3D 透明水晶座头鲸 + 划水长胸鳍 + 鲸背星尘喷雾
+      const topPts = [], botPts = [];
+      for (let i = 0; i <= 26; i++) {
+        const u = i / 26;
+        const x = (-0.98 + u * 1.96) * sc;
+        const swimWave = Math.sin(u * 4.6 - tSec * 2.8) * sc * 0.14 * Math.pow(u, 1.15);
+        const arch = -Math.sin(u * Math.PI) * sc * 0.12 + swimWave;
+        const rB = u > 0.82 ? sc * 0.05 : Math.sin(Math.pow(u / 0.82, 0.62) * Math.PI) * sc * 0.32;
+        const pT = project(x, arch - rB, 0);
+        const pB = project(x, arch + rB * 0.85, 0);
+        if (pT && pB) { topPts.push(pT); botPts.push(pB); }
+      }
+      if (topPts.length > 6) {
+        const wg = ctx.createLinearGradient(topPts[0].px, topPts[0].py, topPts[topPts.length - 1].px, botPts[botPts.length - 1].py);
+        wg.addColorStop(0, `rgba(116, 228, 255, ${(0.56 * vis).toFixed(2)})`);
+        wg.addColorStop(0.55, `rgba(38, 142, 212, ${(0.48 * vis).toFixed(2)})`);
+        wg.addColorStop(1, `rgba(92, 218, 248, ${(0.38 * vis).toFixed(2)})`);
+        ctx.fillStyle = wg;
+        ctx.strokeStyle = `rgba(208, 248, 255, ${(0.88 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(topPts[0].px, topPts[0].py);
+        for (const p of topPts) ctx.lineTo(p.px, p.py);
+        for (let j = botPts.length - 1; j >= 0; j--) ctx.lineTo(botPts[j].px, botPts[j].py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 宽大尾鳍与缓慢划水胸鳍
+      const flukeWave = Math.sin(4.6 - tSec * 2.8) * sc * 0.14;
+      const fBase = project(sc * 0.80, flukeWave * 0.82, 0);
+      const fL = project(sc * 0.96, flukeWave, -sc * 0.56);
+      const fR = project(sc * 0.96, flukeWave, sc * 0.56);
+      if (fBase && fL && fR) {
+        ctx.fillStyle = `rgba(92, 214, 255, ${(0.50 * vis).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(220, 250, 255, ${(0.88 * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(fBase.px, fBase.py); ctx.lineTo(fL.px, fL.py); ctx.lineTo(fR.px, fR.py); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      const finRow = Math.sin(tSec * 2.2) * sc * 0.14;
+      for (const side of [-1, 1]) {
+        const p0 = project(-sc * 0.34, sc * 0.12, side * sc * 0.24);
+        const p1 = project(-sc * 0.08, sc * 0.26 + finRow * 0.6, side * sc * 0.58);
+        const p2 = project(sc * 0.06, sc * 0.38 + finRow, side * sc * 0.80);
+        if (p0 && p1 && p2) {
+          ctx.fillStyle = `rgba(112, 224, 255, ${(0.44 * vis).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(216, 248, 255, ${(0.82 * vis).toFixed(2)})`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(p0.px, p0.py); ctx.quadraticCurveTo(p1.px, p1.py, p2.px, p2.py); ctx.lineTo(p0.px + 10, p0.py + 6); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+      }
+
+    } else if (this.effect === 'galaxy') {
+      // 银河星系：耀眼脉动银核类星体 + 3 颗绕核发光行星 + 倾斜星环
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const coreP = project(0, -sc * 0.04, 0);
+      if (coreP) {
+        const pulse = 0.90 + 0.16 * Math.sin(tSec * 2.2);
+        const cr = sc * 0.44 * coreP.depth * pulse;
+        const cg = ctx.createRadialGradient(coreP.px, coreP.py, 2, coreP.px, coreP.py, Math.max(8, cr));
+        cg.addColorStop(0, `rgba(255, 254, 244, ${(0.95 * vis).toFixed(2)})`);
+        cg.addColorStop(0.32, `rgba(164, 198, 255, ${(0.62 * vis).toFixed(2)})`);
+        cg.addColorStop(0.68, `rgba(182, 114, 246, ${(0.24 * vis).toFixed(2)})`);
+        cg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(coreP.px, coreP.py, cr, 0, Math.PI * 2); ctx.fill();
+      }
+      const planets = [
+        { r: sc * 0.56, sp: 1.15, sz: 7.5, col: '#FFD488' },
+        { r: sc * 0.88, sp: 0.72, sz: 9.5, col: '#7AD8FF' },
+        { r: sc * 1.16, sp: 0.48, sz: 6.5, col: '#E0A8FF' }
+      ];
+      for (let pi = 0; pi < planets.length; pi++) {
+        const pl = planets[pi];
+        const a = tSec * pl.sp + pi * 2.1;
+        const x = Math.cos(a) * pl.r, z = Math.sin(a) * pl.r;
+        const pr = project(x, x * 0.30 - sc * 0.04, z);
+        if (pr) {
+          ctx.fillStyle = pl.col;
+          ctx.beginPath(); ctx.arc(pr.px, pr.py, pl.sz * pr.depth, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(pr.px - 1.5, pr.py - 1.5, pl.sz * 0.35 * pr.depth, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+
+    } else if (this.effect === 'lanterns') {
+      // 天灯祈愿：14 盏 3D 立体孔明灯持续缓缓浮升摇曳（含真实内焰暖光与半透明灯罩！）
+      const sorted = this.skyLanterns.map((l, idx) => {
+        const y = sc * 1.15 - l.age * sc * 2.38;
+        const swayX = Math.sin(tSec * 1.2 + l.phase) * sc * 0.07;
+        const pr = project(l.bx + swayX, y, l.bz);
+        return { l, idx, y, swayX, pr };
+      }).filter((it) => it.pr).sort((a, b) => b.pr.z2 - a.pr.z2);
+
+      for (const it of sorted) {
+        const { l, pr } = it;
+        const env = Math.sin(l.age * Math.PI);
+        if (env <= 0.04) continue;
+        const wL = l.size * 0.92 * pr.depth;
+        const hL = l.size * 1.28 * pr.depth;
+        const flick = 0.86 + 0.16 * Math.sin(tSec * 8.5 + l.phase);
+
+        // 外圈暖金光晕
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const aura = ctx.createRadialGradient(pr.px, pr.py + hL * 0.25, 2, pr.px, pr.py, Math.max(8, wL * 2.2));
+        aura.addColorStop(0, `rgba(255, 214, 118, ${(0.42 * flick * env * vis).toFixed(2)})`);
+        aura.addColorStop(1, 'rgba(255, 118, 42, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(pr.px, pr.py, wL * 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 梯形圆顶孔明灯罩实体
+        const lg = ctx.createLinearGradient(pr.px, pr.py - hL, pr.px, pr.py + hL);
+        lg.addColorStop(0, `rgba(218, 62, 34, ${(0.76 * env * vis).toFixed(2)})`);
+        lg.addColorStop(0.55, `rgba(255, 148, 52, ${(0.82 * env * vis).toFixed(2)})`);
+        lg.addColorStop(1, `rgba(255, 236, 152, ${(0.92 * flick * env * vis).toFixed(2)})`);
+        ctx.fillStyle = lg;
+        ctx.strokeStyle = `rgba(255, 224, 142, ${(0.78 * env * vis).toFixed(2)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pr.px - wL * 0.68, pr.py + hL * 0.85);
+        ctx.quadraticCurveTo(pr.px - wL * 1.05, pr.py - hL * 0.18, pr.px - wL * 0.72, pr.py - hL * 0.82);
+        ctx.quadraticCurveTo(pr.px, pr.py - hL * 1.10, pr.px + wL * 0.72, pr.py - hL * 0.82);
+        ctx.quadraticCurveTo(pr.px + wL * 1.05, pr.py - hL * 0.18, pr.px + wL * 0.68, pr.py + hL * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 底部跃动灯芯明火
+        ctx.fillStyle = `rgba(255, 254, 234, ${(0.96 * flick * env * vis).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(pr.px, pr.py + hL * 0.62, Math.max(1.8, wL * 0.24 * flick), 0, Math.PI * 2); ctx.fill();
+      }
+
     } else {
       // 万象焰火：4 组交错 3D 物理烟花全过程（湖面升空彗尾 → 顶点爆闪冲击环 → 3D 球形盛放 → 重力垂柳下落 → 星闪熄灭）
       ctx.globalCompositeOperation = 'lighter';
@@ -2994,14 +3716,21 @@ class MiniParticleEngine {
     this.scale += (this.targetScale - this.scale) * 0.18;
     this.salvoBoost *= 0.92;
 
-    const isFrontScene = this.effect === 'moon' || this.effect === 'nianshou' || this.effect === 'butterfly';
+    const isFrontScene = this.effect === 'moon' || this.effect === 'nianshou' || this.effect === 'butterfly' || this.effect === 'phoenix' || this.effect === 'whale';
     const pausedForLightbox = Boolean(this.zoomedPhoto && !this.zoomedPhoto.closing);
     if (!pausedForLightbox) {
       if (isFrontScene) {
         this.orbitRotY += 0.0070 + this.salvoBoost * 0.018;
       } else {
-        this.rotY += (this.effect === 'fireworks' ? 0.0024 : 0.0046) + this.salvoBoost * 0.016;
+        this.rotY += (this.effect === 'fireworks' || this.effect === 'lanterns' ? 0.0024 : 0.0046) + this.salvoBoost * 0.016;
         this.orbitRotY = this.rotY;
+      }
+      // 推进天灯祈愿 14 盏孔明灯持续缓缓浮升循环
+      if (this.effect === 'lanterns' && this.skyLanterns.length) {
+        for (const sl of this.skyLanterns) {
+          sl.age += dtSec * (sl.speed + this.salvoBoost * 0.04);
+          if (sl.age >= 1.0) sl.age -= 1.0;
+        }
       }
       // 推进万象焰火 4 组礼花的升空/爆破/下落循环时钟
       if (this.effect === 'fireworks' && this.liveBursts.length) {
@@ -3120,9 +3849,11 @@ class MiniParticleEngine {
     const eff = this.effect;
     const sc = this.sc;
     const isButterfly = eff === 'butterfly';
-    const flapAngle = isButterfly ? Math.sin(tSec * 2.8) * 0.44 : 0;
+    const isPhoenix = eff === 'phoenix';
+    const flapAngle = isButterfly ? Math.sin(tSec * 2.8) * 0.44 : (isPhoenix ? Math.sin(tSec * 2.4) * 0.40 : 0);
     const cosFlap = Math.cos(flapAngle), sinFlap = Math.sin(flapAngle);
-    const butterflyBob = isButterfly ? -Math.sin(tSec * 2.8 - 0.72) * sc * 0.075 : 0;
+    const butterflyBob = isButterfly ? -Math.sin(tSec * 2.8 - 0.72) * sc * 0.075 : (isPhoenix ? -Math.sin(tSec * 2.4 - 0.6) * sc * 0.08 : 0);
+    const sakuraSway = eff === 'sakura' ? Math.sin(tSec * 1.45) * sc * 0.055 : 0;
     const hbPh = tSec * 2.6;
     const heartBeat = eff === 'heart'
       ? (1 + 0.055 * Math.pow(Math.max(0, Math.sin(hbPh)), 6) + 0.032 * Math.pow(Math.max(0, Math.sin(hbPh - 0.55)), 8))
@@ -3206,7 +3937,7 @@ class MiniParticleEngine {
           lx += Math.cos(p.petalAng) * exp + roseSway;
           lz += Math.sin(p.petalAng) * exp;
           ly += exp * 0.28;
-        } else if (isButterfly) {
+        } else if (isButterfly || isPhoenix) {
           ly += butterflyBob * wBlend;
           if (p.wingSide) {
             const ax = Math.abs(lx);
@@ -3214,6 +3945,36 @@ class MiniParticleEngine {
             const fz = lz + ax * sinFlap;
             lx = lx + (fx - lx) * wBlend;
             lz = lz + (fz - lz) * wBlend;
+          } else if (isPhoenix && p.tailPlume) {
+            lx = p.tailSpread * p.tailU + Math.sin(p.tailU * 5.2 - tSec * 3.8 + (p.tailPlume - 1) * 1.4) * sc * 0.20 * p.tailU;
+            lz = -sc * 0.08 * p.tailU + Math.cos(p.tailU * 3.8 - tSec * 3.2 + (p.tailPlume - 1)) * sc * 0.10;
+          }
+        } else if (eff === 'sakura' && p.sakuraCanopy) {
+          lx += sakuraSway * wBlend;
+          ly += Math.cos(tSec * 1.8 + p.phase) * sc * 0.015 * wBlend;
+        } else if (eff === 'whale') {
+          if (p.whaleU !== undefined) {
+            const swimWave = Math.sin(p.whaleU * 4.6 - tSec * 2.8) * sc * 0.14 * Math.pow(p.whaleU, 1.15);
+            ly = p.whaleBaseY + swimWave * wBlend;
+          } else if (p.whaleFin) {
+            const finRow = Math.sin(tSec * 2.2) * sc * 0.14 * p.finU;
+            ly = p.whaleBaseY + finRow * wBlend;
+          }
+        } else if (eff === 'galaxy' && p.galR) {
+          const a = p.galAng + tSec * 0.28 * p.galSpin;
+          lx = Math.cos(a) * p.galR;
+          lz = Math.sin(a) * p.galR;
+          ly = p.galYRaw + lx * 0.30 - sc * 0.04;
+        } else if (eff === 'lanterns' && p.skyLanternIdx !== undefined) {
+          const sl = this.skyLanterns[p.skyLanternIdx];
+          if (sl) {
+            const env = Math.sin(sl.age * Math.PI);
+            const cyL = sc * 1.15 - sl.age * sc * 2.38;
+            const sw = Math.sin(tSec * 1.2 + sl.phase) * sc * 0.07;
+            lx = sl.bx + sw + p.slOffX;
+            ly = cyL + p.slOffY;
+            lz = sl.bz + p.slOffZ;
+            dynBright = env;
           }
         } else if (eff === 'koi' && p.koiFish) {
           const theta = p.koiTheta - koiSwim;
@@ -3245,11 +4006,15 @@ class MiniParticleEngine {
       lz = lz + (p.sz - lz) * k;
       const pr = project(lx, ly, lz);
       if (!pr) continue;
-      // 强前后景深明暗对比，增强 3D 雕塑立体层次
+      // 强前后景深明暗对比 + 双色调珠宝星粒与四角晶钻微闪（大幅提升高级感！）
       const depthFade = Math.max(0.24, Math.min(1.0, 0.78 - pr.z2 / (sc * 2.1)));
       const tw = 0.62 + 0.38 * Math.sin(tSec * 3.1 + p.phase);
-      const spSize = p.r * (p.core ? 3.2 : 2.5) * pr.depth;
-      this._drawSprite(ctx, p.core ? this.sprites.pin : this.sprites.dust, pr.px, pr.py, spSize, p.bright * depthFade * tw * dynBright);
+      const isGlintNow = p.glint && tw > 0.88 && this.sprites.diamond;
+      const sprite = isGlintNow
+        ? this.sprites.diamond
+        : (p.goldAccent && this.sprites.goldPin ? this.sprites.goldPin : (p.core ? this.sprites.pin : this.sprites.dust));
+      const spSize = p.r * (isGlintNow ? 6.4 : (p.core ? 3.2 : 2.5)) * pr.depth;
+      this._drawSprite(ctx, sprite, pr.px, pr.py, spSize, p.bright * depthFade * tw * dynBright);
     }
 
     // 场景专属实时升腾动态微粒（烛火火星、蝶翼星粉、玫瑰金粉、锦鲤金泡、莲灯祈福星火、宫灯暖烬）
@@ -3266,6 +4031,33 @@ class MiniParticleEngine {
           ex = anc.x + Math.cos(swirl) * sc * (0.02 + u * 0.14);
           ey = anc.y - sc * 0.10 - u * sc * 0.76;
           ez = anc.z + Math.sin(swirl) * sc * (0.02 + u * 0.14);
+        } else if (eff === 'sakura') {
+          // 92 片粉色 3D 樱花花瓣随春风斜向飘落飞舞！
+          const startX = Math.cos(em.angle) * sc * 0.78;
+          const startZ = Math.sin(em.angle) * sc * 0.68;
+          ex = startX + u * sc * 0.68 + Math.sin(u * 6.2 + em.phase) * sc * 0.16;
+          ey = -sc * 0.68 + u * sc * 1.82;
+          ez = startZ + Math.cos(u * 5.0 + em.phase) * sc * 0.18;
+          useWarm = false;
+        } else if (eff === 'whale') {
+          // 鲸背星尘水雾喷泉 + 发光深海星泡
+          if (em.anchorIdx < 2) {
+            const spread = u * sc * 0.34;
+            ex = -sc * 0.42 + Math.cos(em.angle) * spread;
+            ey = -sc * 0.24 - Math.sin(u * Math.PI * 0.85) * sc * 0.62;
+            ez = Math.sin(em.angle) * spread;
+          } else {
+            ex = (-0.8 + (em.rad / sc) * 1.6) * sc;
+            ey = sc * 0.56 - u * sc * 1.15;
+            ez = Math.sin(em.angle) * sc * 0.65;
+          }
+          useWarm = false;
+        } else if (eff === 'phoenix' || eff === 'lanterns') {
+          const a = em.angle + u * em.swirl * 0.6;
+          ex = Math.cos(a) * em.rad * 0.92;
+          ey = sc * 0.78 - u * sc * 1.65;
+          ez = Math.sin(a) * em.rad * 0.92;
+          useWarm = true;
         } else if (eff === 'butterfly') {
           const side = em.anchorIdx % 2 === 0 ? -1 : 1;
           ex = side * sc * (0.55 + u * 0.55) + Math.sin(u * 6 + em.phase) * sc * 0.08;
@@ -3317,10 +4109,10 @@ class MiniParticleEngine {
       ctx.globalAlpha = 1;
     }
 
-    // 顶部星芒：万象焰火由真实礼花爆闪接管；其余场景同步跟随摆动/起伏，蛋糕缩小以免遮挡 5 支燃烧烛焰
-    if (eff !== 'fireworks') {
-      const apX = this.apexPoint.x + (eff === 'tree' ? Math.sin(tSec * 1.45) * sc * 0.075 * (1 - k) : (eff === 'rose' ? roseSway : 0));
-      const apY = this.apexPoint.y * (1 + k * 0.4) + (isButterfly ? butterflyBob : (eff === 'moon' ? moonBob : (eff === 'lotus' ? lotusBob : 0)));
+    // 顶部星芒：万象焰火/天灯祈愿由真实礼花或灯阵接管；其余场景同步跟随摆动/起伏
+    if (eff !== 'fireworks' && eff !== 'lanterns') {
+      const apX = this.apexPoint.x + (eff === 'tree' ? Math.sin(tSec * 1.45) * sc * 0.075 * (1 - k) : (eff === 'rose' ? roseSway : (eff === 'sakura' ? sakuraSway : 0)));
+      const apY = this.apexPoint.y * (1 + k * 0.4) + ((isButterfly || isPhoenix) ? butterflyBob : (eff === 'moon' ? moonBob : (eff === 'lotus' ? lotusBob : 0)));
       const apZ = this.apexPoint.z + (eff === 'tree' ? Math.cos(tSec * 1.15) * sc * 0.045 * (1 - k) : 0);
       const apexProj = project(apX, apY, apZ);
       if (apexProj) {

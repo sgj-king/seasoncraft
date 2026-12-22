@@ -7,16 +7,18 @@ const app = getApp();
 
 const POSTER_THEMES = {
   gallery: { label: '黑金画廊', bg1: '#16141A', bg2: '#09090D', frame: '#DCA95D', text: '#FAF3E3', sub: '#C4BBA8', motif: 'zodiac', artKey: 'ny_01_gilded_pegasus' },
+  phoenix: { label: '点翠凤冠', bg1: '#36110D', bg2: '#140605', frame: '#F2C978', text: '#FFF7EC', sub: '#E4C39A', motif: 'dunhuang', artKey: 'sc_37_phoenix_crown_jade' },
   romance: { label: '玫瑰花嫁', bg1: '#230D19', bg2: '#0D050A', frame: '#F2B8C6', text: '#FFF4F7', sub: '#DFB6C4', motif: 'peony', artKey: 'sc_21_rose_crystal_arch' },
+  porcelain: { label: '青花金缮', bg1: '#172942', bg2: '#0B1422', frame: '#ECD088', text: '#F4F9FF', sub: '#B6C9E0', motif: 'porcelain', artKey: 'sc_40_blue_porcelain_dragon' },
   jade: { label: '帝王翠玉', bg1: '#0D2620', bg2: '#06120F', frame: '#E8C574', text: '#F4FBF8', sub: '#B4D6CB', motif: 'dunhuang', artKey: 'sc_25_imperial_jade_dragon' },
   celadon: { label: '宋瓷天青', bg1: '#163136', bg2: '#0A191C', frame: '#E6CB8E', text: '#F4FAF8', sub: '#B5CFD1', motif: 'crane', artKey: 'sc_26_celadon_lotus_crane' },
-  crimson: { label: '朱砂喜庆', bg1: '#7B1914', bg2: '#3B0A08', frame: '#F4D38B', text: '#FFF5E0', sub: '#F0D5A8', motif: 'koi', artKey: 'sc_29_jade_mahjong_facai' },
-  violet: { label: '紫藤星河', bg1: '#191436', bg2: '#0A0818', frame: '#D8C2FF', text: '#F7F3FF', sub: '#C4B6E2', motif: 'aurora', artKey: 'sc_24_violet_bride_garland' },
+  crimson: { label: '朱砂喜庆', bg1: '#7B1914', bg2: '#3B0A08', frame: '#F4D38B', text: '#FFF5E0', sub: '#F0D5A8', motif: 'koi', artKey: 'sc_27_amber_persimmon' },
+  violet: { label: '紫藤星河', bg1: '#191436', bg2: '#0A0818', frame: '#D8C2FF', text: '#F7F3FF', sub: '#C4B6E2', motif: 'aurora', artKey: 'sc_38_crystal_white_fox' },
   nordic: { label: '松墨雅绿', bg1: '#143328', bg2: '#0A1C16', frame: '#F2D28B', text: '#F4FAF6', sub: '#B8D4C7', motif: 'mountains', artKey: 'sc_36_pet_panda_jade' },
   moon: { label: '银月星河', bg1: '#101A36', bg2: '#070B18', frame: '#C4D7FF', text: '#F2F6FF', sub: '#AABAE0', motif: 'aurora', artKey: 'sc_22_sakura_moon_pavilion' }
 };
 
-const CURATED_POSTER_ARTS = NEWYEAR_20_COVERS.slice(0, 16);
+const CURATED_POSTER_ARTS = NEWYEAR_20_COVERS.slice(0, 28);
 
 function pickMotifById(id, fallback) {
   if (!id) return fallback || 'zodiac';
@@ -121,7 +123,7 @@ Page({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // 典雅双层画廊金框
+    // 典雅双层画廊金框 + 四角回纹金角饰
     ctx.strokeStyle = st.frame;
     ctx.globalAlpha = 0.85;
     ctx.lineWidth = 3;
@@ -129,6 +131,16 @@ Page({
     ctx.globalAlpha = 0.34;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(56, 56, W - 112, H - 112);
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 4;
+    const cornerLen = 34;
+    [[42, 42, 1, 1], [W - 42, 42, -1, 1], [42, H - 42, 1, -1], [W - 42, H - 42, -1, -1]].forEach(([cx, cy, dx, dy]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * cornerLen);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * cornerLen, cy);
+      ctx.stroke();
+    });
     ctx.globalAlpha = 1;
 
     const px = 84, py = 108, pw = 912, ph = 840;

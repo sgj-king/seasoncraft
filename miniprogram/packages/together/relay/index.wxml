@@ -4,11 +4,17 @@
     <view class="t-sub c-soft mt-xs">你填左半边，发给朋友补全右半边，拼成一张带编号的纪念卡</view>
   </view>
 
-  <view class="seg" wx:if="{{status !== 'completed'}}">
-    <view class="seg-item {{cardStyle === 'polaroid' ? 'seg-active' : ''}}" data-v="polaroid" bindtap="onStyle">双人拍立得</view>
-    <view class="seg-item {{cardStyle === 'boarding' ? 'seg-active' : ''}}" data-v="boarding" bindtap="onStyle">节日登机牌</view>
-    <view class="seg-item {{cardStyle === 'ticket' ? 'seg-active' : ''}}" data-v="ticket" bindtap="onStyle">复古票根</view>
-  </view>
+  <scroll-view scroll-x class="style-scroll" show-scrollbar="{{false}}" wx:if="{{status !== 'completed'}}">
+    <view class="style-row">
+      <view
+        wx:for="{{frameStyles}}"
+        wx:key="key"
+        class="style-pill {{cardStyle === item.key ? 'style-pill-on' : ''}}"
+        data-v="{{item.key}}"
+        bindtap="onStyle"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
 
   <!-- 双联卡预览 -->
   <view class="paper-card duo-frame style-{{cardStyle}}">
@@ -43,12 +49,28 @@
   <!-- 涂鸦与留言编辑区 -->
   <view wx:if="{{status !== 'completed'}}" class="paper-card editor-card">
     <view class="editor-head">
-      <text class="t-body bold">{{mode === 'join' ? '补全右半边' : '画一画或选照片'}}</text>
-      <view class="pen-row">
-        <view class="pen-dot p-red {{penColor === '#C84234' ? 'p-on' : ''}}" data-c="#C84234" bindtap="onPenColor"></view>
-        <view class="pen-dot p-ink {{penColor === '#F3E9D8' ? 'p-on' : ''}}" data-c="#F3E9D8" bindtap="onPenColor"></view>
-        <view class="pen-dot p-ochre {{penColor === '#DCA95D' ? 'p-on' : ''}}" data-c="#DCA95D" bindtap="onPenColor"></view>
-      </view>
+      <text class="t-body bold">{{mode === 'join' ? '补全右半边' : '手绘、盖印或选照片'}}</text>
+      <view class="width-pill" bindtap="onTogglePenWidth">{{penWidth === 4 ? '细笔' : '粗笔'}}</view>
+    </view>
+    <view class="pen-row">
+      <view
+        wx:for="{{penColors}}"
+        wx:key="*this"
+        class="pen-dot {{penColor === item ? 'p-on' : ''}}"
+        style="background-color: {{item}};"
+        data-c="{{item}}"
+        bindtap="onPenColor"
+      ></view>
+    </view>
+    <view class="stamp-row">
+      <text class="t-sub c-soft">一键盖印：</text>
+      <view
+        wx:for="{{stampChars}}"
+        wx:key="*this"
+        class="stamp-chip"
+        data-ch="{{item}}"
+        bindtap="onStampSeal"
+      >{{item}}</view>
     </view>
 
     <canvas

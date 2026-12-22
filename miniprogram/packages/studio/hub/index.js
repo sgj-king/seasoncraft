@@ -11,12 +11,12 @@ const FORMAT_TABS = [
 ];
 
 const TOOLS = [
-  { key: 'particles', name: '3D 粒子贺卡', desc: '10 款立体星尘场景 · 放缩 / 挂拍照片 / 录音', url: '/packages/studio/particles/index' },
-  { key: 'poster', name: '节日海报', desc: '1080×1440 高定画廊 · 16 款高清原画或传照', url: '/packages/studio/poster/index' },
-  { key: 'videomaker', name: '动效影集', desc: '1–6 张照片胶片运镜 · 导出高光封面帧', url: '/packages/studio/videomaker/index' },
+  { key: 'particles', name: '3D 粒子贺卡', desc: '16 款动态物理星尘 · 放缩 / 挂拍照片 / 录音', url: '/packages/studio/particles/index' },
+  { key: 'poster', name: '节日海报', desc: '1080×1440 高定画廊 · 28 款高清原画或传照', url: '/packages/studio/poster/index' },
+  { key: 'videomaker', name: '动效影集', desc: '5 套胶片风情 + 飘雪光斑 · 导出高光封面帧', url: '/packages/studio/videomaker/index' },
   { key: 'textstudio', name: '双语文案本', desc: '4 种语气一键改写 · 收藏常用祝福', url: '/packages/studio/textstudio/index' },
   { key: 'pptviewer', name: 'PPT 版式灵感', desc: '50 套节日幻灯片大纲 · 一键复制结构', url: '/packages/studio/pptviewer/index' },
-  { key: 'lucky', name: '岁时摇签', desc: '今日节气黄历 · 摇一摇抽节日好签', url: '/packages/studio/lucky/index' }
+  { key: 'lucky', name: '岁时摇签', desc: '24 支精选双语好签 · 摇一摇解锁专属星尘', url: '/packages/studio/lucky/index' }
 ];
 
 Page({

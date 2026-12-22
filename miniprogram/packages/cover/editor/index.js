@@ -57,8 +57,8 @@ Page({
     themeClass: 'theme-dark',
     apiBase: getCoverBaseUrl(),
     studioMode: 'cover', // cover | pet
-    coverThemes: COVER_THEMES.slice(0, 36),
-    petThemes: PET_THEMES.slice(0, 24),
+    coverThemes: COVER_THEMES.slice(0, 46),
+    petThemes: PET_THEMES.slice(0, 28),
     coverThemeKey: 'sc_21_rose_crystal_arch',
     petThemeKey: 'sc_33_pet_corgi_lion',
     themeScrollLeft: 0,

@@ -576,6 +576,8 @@ const COVER_THEMES = [
 ];
 
 const NEWYEAR_PET_KEYS = new Set([
+  'sc_34_pet_british_cat',
+  'sc_41_pet_golden_retriever',
   'sc_33_pet_corgi_lion',
   'sc_35_pet_samoyed_snow',
   'sc_36_pet_panda_jade',
