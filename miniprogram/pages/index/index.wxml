@@ -5,21 +5,22 @@
     <text class="t-sub c-ochre">{{fest.countdownText}}</text>
   </view>
 
-  <!-- 首屏唯一主角：实景江畔烟花 Hero -->
-  <view class="paper-card hero-card">
+  <!-- 首屏唯一主角：实景江畔动态烟花 Hero（轻触夜空可随手放烟花） -->
+  <view class="paper-card hero-card" bindtap="onTapHeroSky">
     <image class="hero-img" src="/assets/hero_river.jpg" mode="aspectFill" />
     <view class="hero-scrim"></view>
+    <canvas id="heroHanabi" type="2d" class="hero-canvas"></canvas>
 
     <view class="hero-top-tag">
-      <text class="hero-tag-txt">实景江畔烟花</text>
+      <text class="hero-tag-txt">实景江畔烟花 · 轻点夜空燃放</text>
     </view>
 
     <view class="hero-body">
       <view class="serif t-h1 hero-title">{{fest.heroTitle}}</view>
       <view class="t-sub hero-sub">{{fest.heroSub}}</view>
       <view class="hero-actions">
-        <view class="seal-btn hero-cta" bindtap="onStartCompose">开始做</view>
-        <view class="hero-link" bindtap="onWatchHanabi">先去江边看烟花</view>
+        <view class="seal-btn hero-cta" catchtap="onStartCompose">开始做</view>
+        <view class="hero-link" catchtap="onWatchHanabi">先去江边看烟花</view>
       </view>
     </view>
   </view>
