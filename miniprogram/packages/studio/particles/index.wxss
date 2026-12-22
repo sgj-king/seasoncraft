@@ -3,6 +3,8 @@
   flex-direction: column;
   gap: 20rpx;
   padding-bottom: 176rpx;
+  background-color: #010308;
+  min-height: 100vh;
 }
 
 .studio-full {

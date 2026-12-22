@@ -212,12 +212,15 @@ Page({
     ctx.restore();
 
     if (this.loadedImgs.length === 0) {
-      ctx.fillStyle = 'rgba(12, 9, 8, 0.52)';
-      ctx.fillRect(w * 0.14, h * 0.44 - 16, w * 0.72, 30);
+      // 柔和顶栏示范角标，不遮挡中央高清主画幅
+      const pillW = Math.min(w - 28, 168);
+      const px = (w - pillW) * 0.5;
+      ctx.fillStyle = 'rgba(8, 6, 6, 0.74)';
+      ctx.fillRect(px, 32, pillW, 22);
       ctx.fillStyle = ft.accent;
-      ctx.font = '11px sans-serif';
+      ctx.font = '10px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('典藏示范 · 传 1–6 张照片换主角', w / 2, h * 0.44 + 3);
+      ctx.fillText('典藏示范 · 传照片换主角', w / 2, 46);
     }
 
     const prog = (elapsed % 15) / 15;

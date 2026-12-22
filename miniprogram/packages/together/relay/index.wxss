@@ -1,20 +1,20 @@
 .relay-page {
   display: flex;
   flex-direction: column;
-  gap: 22rpx;
+  gap: 14rpx;
 }
 
 .mt-xs { margin-top: 6rpx; }
-.mt { margin-top: 20rpx; }
+.mt { margin-top: 16rpx; }
 .bold { font-weight: 600; }
 
 .duo-frame {
-  padding: 24rpx;
+  padding: 18rpx;
 }
 
 .style-scroll { width: 100%; white-space: nowrap; }
-.style-row { display: inline-flex; gap: 12rpx; }
-.style-pill { padding: 12rpx 22rpx; border-radius: 8rpx; background-color: var(--paper-deep); border: 1rpx solid var(--line); color: var(--ink-soft); font-size: 24rpx; }
+.style-row { display: inline-flex; gap: 10rpx; padding-right: 28rpx; }
+.style-pill { padding: 10rpx 20rpx; border-radius: 8rpx; background-color: var(--paper-deep); border: 1rpx solid var(--line); color: var(--ink-soft); font-size: 23rpx; flex-shrink: 0; }
 .style-pill-on { border-color: var(--vermilion); background-color: rgba(200, 66, 52, 0.16); color: var(--ink); font-weight: 600; }
 
 .style-boarding { border-left: 8rpx solid var(--vermilion); }
@@ -55,13 +55,13 @@
 
 .half-img {
   width: 100%;
-  height: 240rpx;
+  height: 172rpx;
   background-color: var(--paper);
 }
 
 .half-empty {
   width: 100%;
-  height: 240rpx;
+  height: 172rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,7 +69,7 @@
 }
 
 .half-cap {
-  padding: 14rpx;
+  padding: 10rpx 12rpx;
   display: flex;
   flex-direction: column;
   gap: 4rpx;
@@ -87,10 +87,10 @@
 
 .editor-card,
 .done-card {
-  padding: 26rpx;
+  padding: 18rpx 20rpx;
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  gap: 12rpx;
 }
 
 .editor-head {
@@ -145,7 +145,7 @@
 
 .doodle-cvs {
   width: 100%;
-  height: 280rpx;
+  height: 196rpx;
   border-radius: 10rpx;
   border: 1rpx solid var(--line);
   background-color: #15120F;

@@ -150,7 +150,7 @@ Page({
     const idx = list.findIndex((t) => t.key === key);
     if (idx < 0) return;
     const ww = (wx.getWindowInfo ? wx.getWindowInfo().windowWidth : wx.getSystemInfoSync().windowWidth) || 375;
-    const targetLeft = Math.max(0, Math.round((idx - 1) * (146 * ww / 750)));
+    const targetLeft = Math.max(0, Math.round((idx - 1) * (166 * ww / 750)));
     this.setData({ themeScrollLeft: targetLeft });
   },
 
@@ -259,6 +259,20 @@ Page({
       if (remoteImg) {
         usedAiArt = true;
         drawImageFullBleed(ctx, remoteImg, 0, 0, W, H, 0, 0, autoBleed);
+      } else if (st && st.hasRealArt) {
+        // 高定真图加载中优先用 ~18KB 缩略图瞬时占位，绝不闪现简陋的程序几何兜底图
+        const thumbImg = st.thumbImage ? this.loadRemoteAssetIfNeeded(st.thumbImage) : null;
+        if (thumbImg) {
+          usedAiArt = true;
+          drawImageFullBleed(ctx, thumbImg, 0, 0, W, H, 0, 0, autoBleed);
+        } else {
+          const phGrad = ctx.createLinearGradient(0, 0, 0, H);
+          phGrad.addColorStop(0, st.top || '#18120F');
+          phGrad.addColorStop(0.5, st.mid || '#241A14');
+          phGrad.addColorStop(1, st.bot || '#0E0A08');
+          ctx.fillStyle = phGrad;
+          ctx.fillRect(0, 0, W, H);
+        }
       } else {
         renderMotifScene(ctx, W, H, st, {
           isPet,

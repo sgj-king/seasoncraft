@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "3D 粒子贺卡"
+  "navigationBarTitleText": "3D 粒子贺卡",
+  "backgroundColor": "#010308",
+  "backgroundColorTop": "#010308",
+  "backgroundColorBottom": "#010308"
 }

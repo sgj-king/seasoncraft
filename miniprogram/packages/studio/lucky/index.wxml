@@ -15,7 +15,7 @@
   <!-- 摇一摇抽节日签 -->
   <view class="paper-card fortune-card">
     <view class="t-sub c-soft">摇一摇手机或点击下方求一签（24 款岁时好签）</view>
-    <view wx:if="{{current.tag}}" class="t-sub c-ochre mt-sm">【{{current.tag}}运】</view>
+    <view wx:if="{{current.tag}}" class="t-sub c-ochre mt-sm">【{{current.tag}}】</view>
     <view class="serif t-h1 c-ochre mt-sm">{{current.rank}}</view>
     <view class="serif t-h2 mt-sm fortune-zh">{{current.zh}}</view>
     <view class="t-sub c-soft mt-xs">{{current.en}}</view>

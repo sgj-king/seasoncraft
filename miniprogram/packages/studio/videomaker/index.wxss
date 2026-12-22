@@ -1,7 +1,7 @@
 .video-page {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: 14rpx;
 }
 
 .stage-wrap {
@@ -11,30 +11,32 @@
 }
 
 .video-canvas {
-  width: 360rpx;
-  height: 640rpx;
+  width: 290rpx;
+  height: 516rpx;
   border-radius: 14rpx;
   border: 1rpx solid var(--line);
   background-color: #0B0908;
 }
 
-.mt-xs { margin-top: 10rpx; }
+.mt-xs { margin-top: 8rpx; }
 
 .block-card {
-  padding: 24rpx;
+  padding: 18rpx 20rpx;
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  gap: 12rpx;
 }
 
 .ctrl-row { display: flex; gap: 12rpx; }
-.theme-row { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.theme-scroll { width: 100%; white-space: nowrap; }
+.theme-row { display: inline-flex; gap: 10rpx; padding-right: 16rpx; }
 .theme-chip {
-  padding: 10rpx 20rpx;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
   border: 1rpx solid var(--line);
-  font-size: 23rpx;
+  font-size: 22rpx;
   color: var(--ink-soft);
+  flex-shrink: 0;
 }
 .theme-chip-on {
   border-color: var(--ochre);

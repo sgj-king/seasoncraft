@@ -31,11 +31,12 @@
     <!-- 造型 + 状态 + 极光色板 -->
     <view class="paper-card block-card">
       <view class="lbl">3D 极光场景</view>
-      <scroll-view scroll-x class="chip-scroll" show-scrollbar="{{false}}">
+      <scroll-view scroll-x class="chip-scroll" scroll-into-view="eff-{{effect}}" scroll-with-animation show-scrollbar="{{false}}">
         <view class="chip-row">
           <view
             wx:for="{{effects}}"
             wx:key="key"
+            id="eff-{{item.key}}"
             class="chip {{effect === item.key ? 'chip-on' : ''}}"
             data-key="{{item.key}}"
             bindtap="onSelectEffect"
